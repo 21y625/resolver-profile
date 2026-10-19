@@ -1,0 +1,7 @@
+__pycache__/
+*.bin
+state.json
+hits_detail.csv
+out*/
+lists/
+data/
