@@ -1,7 +1,17 @@
 __pycache__/
 *.bin
+*.csv
 state.json
 hits_detail.csv
 out*/
 lists/
 data/
+dmoz_data/
+# 训练数据与中间产物(体积大/可再生成)
+dmoz_train*.csv
+auto_kw.txt
+# 实验域名与密钥(绝不入库)
+*cacheperiscope*
+*maxmind*
+GeoLite2*
+*.joblib

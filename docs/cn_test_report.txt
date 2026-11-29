@@ -1,0 +1,38 @@
+分类器实战测试 · 中国域名名单（8,501 条）
+============================================================
+体系内样本 5742 条 | 分类器给出类别 2552 条 | 覆盖率 44.4%
+
+分品类准确率（分类器给出类别时）:
+映射类别                             样本    已分类      准确率
+视频                              571    155    45.8%
+电商                              580    126    58.7%
+游戏                              395    126    77.8%
+新闻                              506    219    65.8%
+金融                              638    192    82.3%
+社交                              531    100    37.0%
+机构                             1551   1351    97.4%
+体育                              409    115    62.6%
+健康                              561    168    64.9%
+合计(体系内)                        5742   2552    81.5%
+
+混淆观察（每类预测去向 Top3）:
+  视频       -> 未分类 416, 视频 71, 娱乐 25
+  电商       -> 未分类 454, 电商 74, 金融 15
+  游戏       -> 未分类 269, 游戏 98, 机构 8
+  新闻       -> 未分类 287, 新闻 144, 视频 51
+  金融       -> 未分类 446, 金融 158, 电商 11
+  社交       -> 未分类 431, 社交 37, 新闻 13
+  机构       -> 机构 1316, 未分类 200, 健康 12
+  体育       -> 未分类 294, 体育 72, 电商 14
+  健康       -> 未分类 393, 健康 109, 机构 24
+
+抽样展示:
+  [视频] iqiyi.com->视频; mgtv.com->视频; youku.com->视频; m.qidian.com->视频; bilibili.com->视频
+  [电商] pinduoduo.com->电商; mi.com->未分类; tmall.com->电商; taobao.com->电商; jd.com->电商
+  [游戏] 17173.com->游戏; miyoushe.com->游戏; 4399.com->游戏; sanguosha.com->游戏; xoyo.com->游戏
+  [新闻] people.com.cn->新闻; thepaper.cn->新闻; xinhuanet.com->新闻; dzwww.com->新闻; cyol.com->未分类
+  [金融] cmbchina.com->金融; alipay.com->金融; eastmoney.com->金融; fcbox.com->体育; nesc.cn->未分类
+  [社交] sogou.com->社交; douban.com->社交; qq.com->社交; zhihu.com->社交; xiaohongshu.com->社交
+  [机构] icourse163.org->新闻; www.chinatax.gov.cn->机构; dict.cn->未分类; www.gov.cn->机构; koolearn.com->机构
+  [体育] hupu.com->体育; cntgol.com->未分类; hoopchina.com->未分类; qjmotor.com->未分类; edifier.com->未分类
+  [健康] dxy.cn->机构; 39.net->游戏; boohee.com->电商; alphay.com->未分类; tjh.com.cn->未分类
