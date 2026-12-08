@@ -1,0 +1,37 @@
+{
+  "ip": "121.101.135.1",
+  "metrics": {
+    "total_probes": 534225,
+    "total_hits": 503024,
+    "hit_rate": 94.16,
+    "hit_domains": 9360
+  },
+  "composition": [
+    {"category": "未分类", "domains": 5131, "hits": 168175, "ratio": 54.8},
+    {"category": "科技工具", "domains": 1141, "hits": 36849, "ratio": 12.2},
+    {"category": "机构", "domains": 701, "hits": 23219, "ratio": 7.5},
+    {"category": "企业", "domains": 662, "hits": 21089, "ratio": 7.1},
+    {"category": "电商", "domains": 392, "hits": 11565, "ratio": 4.2},
+    {"category": "健康", "domains": 347, "hits": 11661, "ratio": 3.7},
+    {"category": "娱乐", "domains": 269, "hits": 8619, "ratio": 2.9},
+    {"category": "体育", "domains": 193, "hits": 6376, "ratio": 2.1},
+    {"category": "金融", "domains": 170, "hits": 5930, "ratio": 1.8},
+    {"category": "视频", "domains": 114, "hits": 3660, "ratio": 1.2},
+    {"category": "游戏", "domains": 110, "hits": 3745, "ratio": 1.2},
+    {"category": "新闻", "domains": 101, "hits": 3367, "ratio": 1.1},
+    {"category": "社交", "domains": 18, "hits": 504, "ratio": 0.2},
+    {"category": "基础设施", "domains": 11, "hits": 351, "ratio": 0.1}
+  ],
+  "top_domains": [
+    {"domain": "gamepass.com", "category": "游戏", "hits": 48, "days": 11},
+    {"domain": "internetwarriors.net", "category": "科技工具", "hits": 48, "days": 11},
+    {"domain": "arizona.edu", "category": "机构", "hits": 48, "days": 11},
+    {"domain": "blismedia.com", "category": "科技工具", "hits": 48, "days": 11},
+    {"domain": "emarsys.net", "category": "科技工具", "hits": 48, "days": 11},
+    {"domain": "colostate.edu", "category": "机构", "hits": 48, "days": 11},
+    {"domain": "mtv.com", "category": "视频", "hits": 48, "days": 11},
+    {"domain": "uky.edu", "category": "机构", "hits": 48, "days": 11},
+    {"domain": "bmwgroup.com", "category": "企业", "hits": 48, "days": 11},
+    {"domain": "pinklion.io", "category": "科技工具", "hits": 48, "days": 11}
+  ]
+}
