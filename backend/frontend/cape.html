@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CAPE · DNS 缓存观测样本库</title>
+<link rel="icon" href="./cape-mark.svg">
+<style>
+:root{--navy:#17365d;--ink:#17212b;--muted:#526171;--line:#d7dfe6;--teal:#08746f;--paper:#f7f9fb;--mono:"IBM Plex Mono",Consolas,monospace;--serif:"Source Serif 4",Georgia,"Source Han Serif SC","Noto Serif CJK SC","Songti SC",SimSun,serif}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);font:15px/1.65 "Source Sans 3","Segoe UI","Microsoft YaHei","PingFang SC",sans-serif;background:white}
+.wrap{width:min(1184px,90%);margin:auto}
+button,input{font:inherit;color:inherit}button,a{cursor:pointer}a{color:var(--navy);text-decoration:none}a:hover{text-decoration:underline}
+button{padding:0;border:0;background:none;color:var(--navy);display:inline-flex;align-items:center;gap:8px;justify-content:center}
+button:hover,a:hover{color:#065e60}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #398390;outline-offset:3px}
+.btn{padding:8px 18px;min-height:38px;border-radius:4px;color:var(--navy);border:1px solid #b7c6d4;font-weight:600;line-height:1.4}
+.btn:hover{background:#ebf2f6;border-color:#66849d}.primary{background:var(--navy);border-color:var(--navy);color:white}.primary:hover{background:#284e76;color:white}
+header{border-top:4px solid var(--navy);border-bottom:1px solid var(--line)}
+.row,nav,.brand,.tools,.caption,.result{display:flex;align-items:center;gap:16px}
+.row{justify-content:space-between}.mast{min-height:74px;flex-wrap:wrap}
+.brand{gap:10px;color:var(--navy)}.brand strong{font:700 25px/1 Georgia,serif;letter-spacing:.02em}.brand span{padding-left:16px;margin-left:6px;border-left:1px solid #bcc9d4;font-size:15px;font-weight:600}
+nav{gap:28px;font-size:14px}nav a,nav button{font-weight:500}
+section{background:var(--paper);border-bottom:1px solid var(--line)}
+.study{display:grid;grid-template-columns:minmax(0,1.21fr) minmax(0,1fr);gap:7%;align-items:center;padding:clamp(28px,5vh,56px) 0}
+h1,h2,p,figure{margin:0}h1,h2{font-family:var(--serif);color:var(--navy);line-height:1.3}
+h1{font-size:36px;letter-spacing:-.02em}h2{font-size:23px}
+.desc{font-size:16px;max-width:35em;margin:12px 0 24px;line-height:1.8;color:#41566b}
+.search{display:flex;align-items:center;border:1px solid #91a6b7;border-radius:4px;background:white;padding-left:14px;gap:12px}
+.search:focus-within{outline:2px solid #32658c;outline-offset:1px}.search input{border:0;flex:1;min-width:0;outline:none;font-size:15px;background:none;padding:11px 0}
+.search .btn{border-radius:0 3px 3px 0;padding:10px 26px;align-self:stretch}
+::placeholder{color:#667789}.hint{color:var(--muted);font-size:13px;margin-top:10px}
+.hint button{margin-right:10px;text-decoration:underline;text-underline-offset:3px}
+.caption{gap:12px;color:var(--navy);font-size:15px;font-weight:600}
+.caption b{color:var(--teal);font-family:var(--serif)}
+figure svg{display:block;width:100%;height:auto;margin:5px 0 2px}
+figcaption{font-size:13px;color:var(--muted);line-height:1.65}
+.results{padding:30px 0 38px}
+.result{gap:12px}.result span{font-size:14px;color:var(--muted)}
+.tools{font-size:14px;gap:24px}.tools a{display:inline-flex;align-items:center;gap:6px}
+.scroll{overflow:auto;margin:17px 0 12px;border-top:2px solid var(--navy);border-bottom:1px solid #8ca2b3}
+table{border-collapse:collapse;white-space:nowrap;width:100%;font-size:14px;text-align:right}
+th,td{padding:12px 16px}th{background:#f1f5f8;font-weight:600;color:#3c5064;font-size:13px}
+td{border-top:1px solid var(--line)}
+th:nth-child(-n+3),td:nth-child(-n+3){text-align:left}
+td:not(:nth-child(3),:last-child){font:15px/1.5 var(--mono)}
+td:nth-child(2) a{font-weight:bold}
+tbody tr:hover{background:#f7fafc}td:nth-child(6){font-weight:600!important;color:#075f5b}
+.symbol{display:inline-flex;align-items:center;gap:8px;font-weight:bold}
+td:last-child a{font-size:14px;font-weight:600;color:#235a7b}
+small,footer{font-size:13px;color:var(--muted)}footer .wrap{border-top:1px solid var(--line);padding:18px 0 26px}
+code{font:14px var(--mono)}
+dialog{border:1px solid #aebfcc;padding:28px 32px 32px;border-radius:6px;width:min(92%,434px);color:inherit}dialog::backdrop{background:rgba(13,34,55,.35)}
+dialog h2{font-size:23px}dialog p,dd{margin:12px 0 0;font-size:14px;color:var(--muted)}
+dt{color:var(--navy);font-weight:bold;margin-top:18px}dd{margin-top:4px}
+.close{width:32px;height:32px;font-size:24px}.close:hover{background:var(--paper)}
+#methods{width:min(92%,570px)}
+label{display:block;margin-top:18px;font-size:14px;font-weight:600}
+label input:not([type=checkbox]){display:block;border-radius:4px;border:1px solid #a9bbc8;width:100%;padding:9px 12px;margin-top:6px;font-weight:400}
+.chk{font-weight:400;margin:12px 0}input[type=checkbox]{accent-color:var(--navy);vertical-align:-1px;margin:0 8px 0 0}
+dialog .btn{width:100%;margin-top:12px;padding:11px}
+#msg{color:#a93726;font-size:14px}
+[hidden]{display:none!important}
+@media(max-width:950px){.study{gap:4%;grid-template-columns:1fr 1fr}h1{font-size:29px}.brand span{display:none}.desc{font-size:15px}}
+@media(max-width:770px){.wrap{width:92%}nav{gap:14px}.mast{min-height:64px;gap:12px}.brand strong{font-size:20px}.brand img{width:28px;height:28px}.study{display:block;padding:28px 0}.desc{margin:10px 0 20px}.search{gap:6px;padding-left:8px}.search input{font-size:14px}.search .btn{padding:9px 14px}.tools{gap:12px}figure{margin-top:30px}.row{flex-wrap:wrap;gap:12px}.results{padding:22px 0}.btn{padding:7px 12px}th,td{padding:10px}.scroll{margin-top:12px}footer .row{gap:6px}td:nth-child(2),th:nth-child(2){position:sticky;left:0;background:white;border-right:1px solid var(--line)}.brand{gap:6px}}
+@media(max-width:480px){nav{gap:12px;font-size:13px}.mast{padding:10px 0}nav .btn{padding:7px 10px;min-height:34px}.brand img{width:24px;height:24px}.tools{gap:18px}.hint button{margin-right:6px}.result h2{font-size:20px}.desc{font-size:14px}h1{font-size:25px}#methodBtn{display:none}}
+@media print{nav,.tools,.search,.hint,td:last-child,th:last-child{display:none}.wrap{width:100%}th,td{padding:8px}.scroll{overflow:visible}}
+</style></head>
+<body>
+<header><div class="wrap row mast">
+  <div class="brand"><img src="cape-mark.svg" width="36" height="36" alt=""><strong>CAPE</strong><span>网络用户群体画像系统</span></div>
+  <nav aria-label="主导航"><button id="methodBtn" data-method>研究方法</button><a href="./dashboard.html">数据面板</a><button class="btn primary" id="loginBtn">研究者登录</button></nav>
+</div></header>
+<main>
+<section>
+<div class="wrap study">
+  <div>
+    <h1>DNS 缓存观测样本库</h1>
+    <p class="desc">按解析器检索缓存命中记录，比较不同网络样本的域名业务构成。观测结果反映缓存状态，不代表用户访问次数。</p>
+    <form class="search" role="search" id="search">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#526171" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+      <input id="query" type="search" autocomplete="off" aria-label="检索解析器 IP 或样本类型" placeholder="输入解析器 IP 或样本类型">
+      <button class="btn primary">检索</button>
+    </form>
+    <p class="hint">示例：<button data-query="121.101.135.1"><code>121.101.135.1</code></button><button data-query="高校科研">高校科研</button>仅检索内置演示样本</p>
+  </div>
+  <figure>
+    <div class="caption"><b>图 1</b> 各样本的业务类别占比（按占比降序）</div>
+    <svg id="rank" viewBox="0 0 468 166" role="img" aria-label="四组样本按各自类别排名显示域名占比，横轴为名次，纵轴为占比"></svg>
+    <figcaption>分母为各样本 12 类业务域名总数。横轴为各自排名，同一名次可对应不同类别。</figcaption>
+  </figure>
+</div></section>
+<div class="wrap results">
+  <div class="row">
+    <div class="result"><h2>解析器样本</h2><span id="count" aria-live="polite"></span><button id="reset" hidden>清除筛选</button></div>
+    <div class="tools">
+      <a href="./dashboard.html?view=compare"><svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M2 17H18M4 14V7h4v7m4 0V3h4v11"/></svg>对比样本</a>
+      <button id="csv"><svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M10 1v11m-4-4 4 4 4-4M3 12v5h14v-5"/></svg>导出 CSV</button>
+    </div>
+  </div>
+  <div class="scroll" tabindex="0" role="region" aria-label="解析器样本数据表">
+    <table><thead><tr><th>图例</th><th>解析器 IP</th><th>样本类型</th><th>总探测（次）</th><th>缓存命中（次）</th><th>命中率</th><th>命中域名（个）</th><th>分析</th></tr></thead><tbody id="rows"></tbody></table>
+  </div>
+  <small>来源：CAPE 内置演示样本。命中率 = 缓存命中次数 ÷ 总探测次数。图 1 始终展示全部样本，表格与导出随检索结果更新。</small>
+</div>
+</main>
+<footer><div class="wrap row"><span>CAPE v0.1 &nbsp; / &nbsp; DNS 缓存侧信道测量研究原型</span><button data-method>数据来源与统计口径&nbsp; →</button></div></footer>
+<dialog id="methods" aria-labelledby="methodsTitle">
+  <div class="row"><h2 id="methodsTitle">数据来源与统计口径</h2><button class="close" aria-label="关闭">×</button></div>
+  <dl>
+    <dt>观测对象</dt><dd>每行对应一个解析器样本，按域名归类汇总缓存观测。命中次数是观测事件数，命中域名数是去重域名数；两者都不能直接换算为访问量或人数。</dd>
+    <dt>类别占比</dt><dd>图 1 比较各样本业务域名的集中程度，按各自的域名数从多到少排列。要对比同一业务类别，请打开“对比样本”。工作台以全部命中域名为分母，包含未分类及基础设施，口径与图 1 不同。</dd>
+    <dt>范围与限制</dt><dd>本地样本来自原型控制台的预置数据，样本类型为情景标签。未提供可核验的采集起止日期或误差区间。域名明细只列出部分记录。阈值调整和补全序列属于演示性推算。</dd>
+  </dl>
+</dialog>
+<dialog id="access" aria-labelledby="loginTitle">
+ <div class="row"><h2 id="loginTitle">登录研究工作台</h2><button class="close" aria-label="关闭">×</button></div>
+ <p>本地研究原型仅校验输入是否为空。请使用测试信息，勿输入真实密码。</p>
+ <form id="card" novalidate>
+  <label>研究账号<input id="acc" type="text" name="username" autocomplete="username"></label>
+  <label>访问口令<input id="pwd" type="password" name="password" autocomplete="current-password"></label>
+  <label class="chk"><input id="rem" type="checkbox">记住此设备上的账号</label>
+  <div id="msg" role="alert"></div>
+  <button class="btn primary" type="submit">进入工作台</button>
+  <button class="btn" id="demo" type="button">以演示模式进入</button>
+ </form>
+</dialog>
+<script src="./cape-samples.js"></script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const samples=Object.values(window.CAPE_SAMPLES);
+const names=['综合','高校科研','企业办公','商业宽带'];
+const colors=['#17365D','#087E78','#9B581A','#6D5B83'];
+const letters='ABCD', fmt=n=>n.toLocaleString('en-US');
+function glyph(i,x,y,r=3){
+  const p=['<circle r="'+r+'"/>','<rect x="-'+r+'" y="-'+r+'" width="'+(r*2)+'" height="'+(r*2)+'"/>','<path d="M0 -4L4 3H-4Z"/>','<path d="M0 -4L4 0 0 4 -4 0Z"/>'];
+  return '<g transform="translate('+x+' '+y+')" fill="'+colors[i]+'">'+p[i]+'</g>';
+}
+function figure(){
+  const ranked=samples.map(p=>{
+    const rows=p.composition.filter(d=>!['未分类','基础设施'].includes(d.category)).sort((a,b)=>b.domains-a.domains);
+    const total=rows.reduce((sum,d)=>sum+d.domains,0);
+    return rows.map(d=>({label:d.category,pct:100*d.domains/total}));
+  });
+  const max=Math.ceil(Math.max(...ranked.map(r=>r[0].pct))/10)*10;
+  const x=j=>40+j*31, y=v=>141-125*v/max;
+  let svg='<g font-size="13" fill="#465a70" font-family="Consolas,monospace">';
+  for(let v=0;v<=max;v+=10){
+    svg+='<path d="M39 '+y(v)+'H388" stroke="'+(v?'#d3dde6':'#8398af')+'"/><text x="31" y="'+(y(v)+4)+'" text-anchor="end">'+v+'%</text>';
+  }
+  ranked[0].forEach((_,j)=>{svg+='<text x="'+x(j)+'" y="158" text-anchor="middle">'+(j+1)+'</text>'});
+  ranked.forEach((r,i)=>{
+    const dash=['none','5 2','2 2','7 2 1 2'][i];
+    svg+='<path fill="none" stroke="'+colors[i]+'" stroke-width="1.9" stroke-dasharray="'+dash+'" d="M'+r.map((d,j)=>[x(j),y(d.pct)].join(' ')).join('L')+'"/>';
+    r.forEach((d,j)=>{svg+='<g><title>'+letters[i]+' · '+d.label+' '+d.pct.toFixed(1)+'%</title>'+glyph(i,x(j),y(d.pct))+'</g>'});
+    const row=25+i*23;
+    svg+='<path d="M402 '+row+'h28" stroke="'+colors[i]+'" stroke-width="2" stroke-dasharray="'+dash+'"/>'+glyph(i,416,row)+'<text x="438" y="'+(row+4)+'" font-size="14" font-weight="bold">'+letters[i]+'</text>';
+  });
+  $('rank').innerHTML=svg+'</g>';
+}
+let matches=[];
+function render(){
+  const q=$('query').value.trim().toLowerCase();
+  matches=samples.map((s,i)=>({i,s})).filter(({s,i})=>s.ip.includes(q)||names[i].includes(q)||letters[i].toLowerCase()===q);
+  $('count').textContent=matches.length+' 条记录';
+  $('reset').hidden=!q;$('csv').hidden=!matches.length;
+  $('rows').innerHTML=matches.map(({s,i})=>{
+    const url='./console.html?ip='+encodeURIComponent(s.ip),m=s.metrics;
+    return '<tr><td><span class="symbol"><svg width="12" height="12" aria-hidden="true">'+glyph(i,6,6,4)+'</svg>'+letters[i]+'</span></td><td><a href="'+url+'">'+s.ip+'</a></td><td>'+names[i]+'</td><td>'+fmt(m.total_probes)+'</td><td>'+fmt(m.total_hits)+'</td><td>'+m.hit_rate.toFixed(2)+'%</td><td>'+fmt(m.hit_domains)+'</td><td><a href="'+url+'" aria-label="在工作台查看 '+s.ip+'">工作台 →</a></td></tr>';
+  }).join('')||'<tr><td colspan="8" style="padding:28px 8px;text-align:left">没有匹配的样本。请更改 IP 或样本类型。</td></tr>';
+}
+$('search').onsubmit=e=>{e.preventDefault();render();$('rows').querySelector('a')?.focus()};
+$('query').oninput=render;
+$('reset').onclick=()=>{$('query').value='';render();$('query').focus()};
+document.querySelectorAll('[data-query]').forEach(b=>b.onclick=()=>{$('query').value=b.dataset.query;render()});
+$('csv').onclick=()=>{
+  const csv=['样本编号,解析器IP,样本类型,总探测(次),缓存命中(次),命中率(%),命中域名(个),来源',...matches.map(({s,i})=>[letters[i],s.ip,names[i],s.metrics.total_probes,s.metrics.total_hits,s.metrics.hit_rate.toFixed(2),s.metrics.hit_domains,'CAPE v0.1 内置演示样本'].join(','))];
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv.join('\r\n')],{type:'text/csv;charset=utf-8'}));
+  a.download='CAPE-samples.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+};
+document.querySelectorAll('.close').forEach(b=>b.onclick=()=>b.closest('dialog').close());
+document.querySelectorAll('[data-method]').forEach(b=>b.onclick=()=>$('methods').showModal());
+$('loginBtn').onclick=()=>{$('access').showModal();$('acc').focus()};
+$('access').onclose=()=>{$('msg').textContent='';$('pwd').value=''};
+const params=new URLSearchParams(location.search);
+const next=params.get('next')||'';
+const target=/^(?:\.\/)?(?:console|dashboard)\.html(?:[?#].*)?$/.test(next)?next:'./console.html';
+window.CAPE_AUTH=window.CAPE_AUTH||{async login(account,password){return {account,displayName:account.split('@')[0],mode:'researcher'}}};
+try{const r=localStorage.getItem('cape_account');if(r){$('acc').value=r;$('rem').checked=true}}catch(_){}
+function go(user){
+  try{sessionStorage.setItem('cape_user',JSON.stringify({...user,ts:Date.now()}))}catch(_){}
+  location.href=target;
+}
+$('card').onsubmit=async e=>{
+  e.preventDefault();
+  const account=$('acc').value.trim(),pwd=$('pwd').value;
+  if(!account||!pwd){$('msg').textContent='请填写研究账号和访问口令，或使用演示模式。';$(account?'pwd':'acc').focus();return}
+  try{
+    const u=await window.CAPE_AUTH.login(account,pwd);
+    try{$('rem').checked?localStorage.setItem('cape_account',account):localStorage.removeItem('cape_account')}catch(_){}
+    go(u);
+  }catch(err){$('msg').textContent=err?.message||'登录失败，请检查账号与口令。'}
+};
+$('demo').onclick=()=>go({account:'demo@cape.sysu.edu.cn',displayName:'演示访客',mode:'demo'});
+figure();render();
+if(params.get('mode')==='login')$('loginBtn').click();
+</script></body></html>

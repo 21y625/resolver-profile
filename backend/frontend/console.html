@@ -1,0 +1,4520 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" href="./cape-mark.svg"><title>CAPE 控制台 · 网络用户群体画像系统</title>
+  <style>
+    :root {
+      --navy:#17365d;
+      --bg-app:#f7f9fb;
+      --bg-sidebar:#fff;
+      --bg-card:#fff;
+      --bg-elevated:#f1f5f8;
+      --bg-input:#fff;
+      --border:#d7dfe6;
+      --border-hover:#8fa8bc;
+      --indigo:#17365d;
+      --indigo-bright:#245b81;
+      --indigo-soft:#e9f0f7;
+      --cyan:#086b69;
+      --cyan-soft:#e6f3f1;
+      --emerald:#066c58;
+      --emerald-soft:#e6f4f0;
+      --amber:#89510e;
+      --amber-soft:#fff4df;
+      --rose:#a53535;
+      --rose-soft:#fcecea;
+      --text-primary:#17212b;
+      --text-secondary:#415365;
+      --text-muted:#526171;
+      --sidebar-w:212px;
+      --topbar-h:60px;
+      --radius-lg:5px;
+      --font-sans:"Source Sans 3","Segoe UI","Microsoft YaHei","PingFang SC",sans-serif;
+      --font-serif:"Source Serif 4",Georgia,"Source Han Serif SC","Noto Serif CJK SC","Songti SC",SimSun,serif;
+      --font-mono:"IBM Plex Mono",Consolas,"Cascadia Mono",monospace;
+      --ease:ease-out;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100%;
+      background: var(--bg-app);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #bbcad5; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #8099ac; }
+
+    .mono {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+    .num {
+      font-variant-numeric: tabular-nums;
+    }
+
+    button, input, select {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    /* App Shell */
+    .app-shell {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      min-height: 100vh;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      width: var(--sidebar-w);
+      background: var(--bg-sidebar);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      z-index: 40;
+      transition: transform 0.25s var(--ease);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      padding: 18px 16px 20px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand-text {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .brand-title {
+      font-size: 19px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      line-height: 1.1;
+      color: #17212B;
+    }
+
+    .brand-sub {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-top: 3px;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .nav-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .nav-item, .nav-group-btn, .nav-subitem {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-secondary);
+      border-radius: 4px;
+      cursor: pointer;
+      transition: background-color 0.18s var(--ease);
+      text-align: left;
+      font-size: 13.5px;
+      font-weight: 500;
+    }
+
+    .nav-item, .nav-group-btn {
+      padding: 10px 12px;
+    }
+
+    .nav-item svg, .nav-group-btn svg {
+      width: 17px;
+      height: 17px;
+      flex-shrink: 0;
+      opacity: 0.85;
+    }
+
+    .nav-item:hover, .nav-group-btn:hover, .nav-subitem:hover {
+      background: rgba(44, 84, 106, 0.04);
+      color: var(--text-primary);
+    }
+
+    .nav-item.active {
+      background: var(--navy);
+      color: #ffffff;
+      font-weight: 600;
+    }
+    .nav-item.active svg { opacity: 1; }
+
+    .nav-group-btn {
+      justify-content: space-between;
+    }
+    .nav-group-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .nav-chevron {
+      width: 14px !important;
+      height: 14px !important;
+      transition: transform 0.2s var(--ease);
+      color: var(--text-muted);
+    }
+    .nav-group.collapsed .nav-chevron {
+      transform: rotate(-90deg);
+    }
+
+    .nav-sublist {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      margin-top: 3px;
+      padding-left: 12px;
+      overflow: hidden;
+      max-height: 180px;
+      transition: max-height 0.25s var(--ease), opacity 0.2s var(--ease);
+    }
+    .nav-group.collapsed .nav-sublist {
+      max-height: 0;
+      opacity: 0;
+      margin-top: 0;
+    }
+
+    .nav-subitem {
+      position: relative;
+      padding: 8px 12px 8px 24px;
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    .nav-subitem::before {
+      content: "";
+      position: absolute;
+      left: 11px;
+      top: 50%;
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: #9bafc0;
+      transform: translateY(-50%);
+      transition: background-color 0.18s var(--ease);
+    }
+
+    .nav-subitem.active {
+      background: #e9f0f7;
+      border-color: rgba(58, 108, 141, 0.35);
+      color: #17212B;
+      font-weight: 600;
+    }
+    .nav-subitem.active::before {
+      background: var(--cyan);
+      width: 5px;
+      height: 5px;
+    }
+
+    .sidebar-footer {
+      padding: 12px 14px 14px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      background: #fff;
+    }
+
+    .version-line {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .sidebar-exit {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 7px 10px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text-secondary);
+      font-size: 13px;
+      transition: background-color 0.18s var(--ease);
+    }
+    .sidebar-exit:hover {
+      border-color: rgba(58, 108, 141, 0.45);
+      color: #17212B;
+      background: rgba(38, 87, 130, 0.14);
+    }
+
+    /* Main Column */
+    .main-wrap {
+      flex: 1;
+      margin-left: var(--sidebar-w);
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+
+    /* Top Bar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      height: var(--topbar-h);
+      background: #fff;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 24px;
+      gap: 14px;
+      z-index: 30;
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .mobile-menu-btn {
+      display: none;
+      width: 34px;
+      height: 34px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .topbar-title {
+      font-size: 15.5px;
+      font-weight: 600;
+      color: var(--text-primary);
+      white-space: nowrap;
+    }
+
+    .topbar-ip-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 9px;
+      border-radius: 4px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      font-size: 13px;
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: border-color 0.16s;
+    }
+    .topbar-ip-chip:hover {
+      border-color: var(--indigo);
+      color: var(--text-primary);
+    }
+    .topbar-ip-chip .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--cyan);
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .api-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 11px;
+      border-radius: 4px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      font-size: 13px;
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: background-color 0.18s var(--ease);
+    }
+    .api-pill:hover {
+      border-color: var(--indigo-bright);
+      color: var(--text-primary);
+      background: #dae6ef;
+    }
+    .api-pill .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--amber);
+    }
+    .api-pill.live {
+      border-color: rgba(10, 113, 91, 0.45);
+      background: rgba(10, 113, 91, 0.1);
+      color: #095c55;
+    }
+    .api-pill.live .status-dot {
+      background: var(--emerald);
+    }
+
+
+    .user-wrap {
+      position: relative;
+    }
+    .user-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 10px 4px 6px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      background: var(--bg-elevated);
+      font-size: 13px;
+      color: var(--text-primary);
+      cursor: pointer;
+      transition: border-color 0.16s;
+    }
+    .user-pill:hover { border-color: var(--border-hover); }
+
+    .user-avatar {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #e9f0f7;
+      border: 1px solid rgba(58, 108, 141, 0.45);
+      display: grid;
+      place-items: center;
+      color: #17365D;
+    }
+
+    .user-menu {
+      position: absolute;
+      top: calc(100% + 8px);
+      right: 0;
+      width: 224px;
+      background: #ffffff;
+      border: 1px solid var(--border-hover);
+      border-radius: 4px;
+      padding: 8px;
+      display: none;
+      flex-direction: column;
+      gap: 4px;
+      z-index: 60;
+    }
+    .user-menu.open { display: flex; }
+    .user-menu-head {
+      padding: 6px 8px 8px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 4px;
+    }
+    .user-menu-name { font-size: 13px; font-weight: 600; color: var(--text-primary); }
+    .user-menu-role { font-size: 13px; color: var(--text-muted); margin-top: 2px; }
+    .user-menu-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 9px;
+      border-radius: 4px;
+      font-size: 13px;
+      color: var(--text-secondary);
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      width: 100%;
+      text-align: left;
+      transition: background-color 0.15s;
+    }
+    .user-menu-item:hover {
+      background: rgba(44, 84, 106, 0.05);
+      color: var(--text-primary);
+    }
+    .user-menu-item.danger:hover {
+      background: var(--rose-soft);
+      color: #a1312d;
+    }
+
+    /* Main Content Container */
+    .content {
+      flex: 1;
+      padding: 22px 26px 28px;
+      max-width: 1460px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .view {
+      display: none;
+    }
+    .view.active {
+      display: block;
+    }
+
+
+    /* Page Header */
+    .page-head {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+    .page-title-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .page-title {
+      font-size: 26px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      line-height: 1.2;
+      color: #17212B;
+    }
+    .page-badge {
+      font-size: 13px;
+      padding: 2px 9px;
+      border-radius: 4px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+    .page-badge.accent {
+      background: var(--indigo-soft);
+      border-color: rgba(58, 108, 141, 0.35);
+      color: #1b426b;
+    }
+    .page-subtitle {
+      font-size: 13px;
+      color: var(--text-secondary);
+      margin-top: 6px;
+    }
+    .page-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* Cards */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 18px 20px;
+      transition: border-color 0.2s var(--ease);
+    }
+    .card:hover {
+      border-color: #c2d0de;
+    }
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+    .card-title {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .card-sub {
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    /* Buttons & Controls */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 9px 16px;
+      border-radius: 4px;
+      font-size: 13px;
+      font-weight: 600;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: background-color 0.18s var(--ease);
+      white-space: nowrap;
+    }
+    .btn-primary {
+      background: var(--navy);
+      color: #ffffff;
+    }
+    .btn-primary:hover {
+    }
+
+    .btn-secondary {
+      background: var(--bg-elevated);
+      border-color: var(--border);
+      color: var(--text-primary);
+      font-weight: 500;
+    }
+    .btn-secondary:hover {
+      background: #eef3f7;
+      border-color: var(--border-hover);
+    }
+
+    .btn-sm {
+      padding: 6px 11px;
+      font-size: 13px;
+      border-radius: 4px;
+    }
+
+    .segmented {
+      display: inline-flex;
+      padding: 3px;
+      border-radius: 4px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      gap: 2px;
+    }
+    .seg-btn {
+      padding: 5px 12px;
+      border-radius: 4px;
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background-color 0.16s var(--ease);
+    }
+    .seg-btn:hover { color: var(--text-primary); }
+    .seg-btn.active {
+      background: var(--navy);
+      color: #ffffff;
+      font-weight: 600;
+    }
+
+    .toggle-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      background: var(--bg-elevated);
+      color: var(--text-secondary);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background-color 0.18s var(--ease);
+    }
+    .toggle-pill:hover { border-color: var(--border-hover); color: var(--text-primary); }
+    .toggle-pill.active {
+      background: var(--indigo-soft);
+      border-color: rgba(58, 108, 141, 0.48);
+      color: #17365D;
+    }
+
+    /* Inputs */
+    .input, .select {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      color: var(--text-primary);
+      padding: 9px 12px;
+      font-size: 13px;
+      outline: none;
+      transition: border-color 0.18s, box-shadow 0.18s;
+    }
+    .input:focus, .select:focus {
+      border-color: var(--indigo);
+    }
+    .input.error {
+      border-color: var(--rose);
+    }
+    .select {
+      cursor: pointer;
+      padding-right: 28px;
+    }
+
+    /* Summary strip: use one ruled block instead of KPI tiles. */
+    .kpi-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:white;border:1px solid var(--border);border-radius:4px;margin-bottom:16px;padding:12px 0;row-gap:15px}
+    .kpi-card{padding:0 18px;min-width:0;border-left:1px solid var(--border)}
+    .kpi-card:first-child{border:0}
+    .kpi-label{color:var(--text-secondary);font-size:14px}
+    .kpi-value{font:600 24px/1.35 var(--font-mono);color:var(--navy);margin:2px 0;overflow-wrap:anywhere}
+    .kpi-sub,.kpi-pill{font-size:13px;color:var(--text-muted)}
+    #view-classification .kpi-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+    #ovKpiTopCat{font-family:var(--font-sans)}
+
+    /* Workbench Query Bar */
+    .query-card {
+      padding: 16px 18px;
+      margin-bottom: 16px;
+      background: #fff;
+    }
+    .query-row {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+    .query-input-wrap {
+      position: relative;
+      flex: 1;
+      min-width: 0;
+    }
+    .query-input-wrap svg {
+      position: absolute;
+      left: 14px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-muted);
+      width: 16px;
+      height: 16px;
+      pointer-events: none;
+    }
+    .query-input {
+      width: 100%;
+      padding: 11px 14px 11px 40px;
+      font-size: 14.5px;
+      font-family: var(--font-mono);
+      background: #ffffff;
+      border: 1px solid #c2d0de;
+      border-radius: 4px;
+      color: #17212B;
+      outline: none;
+      transition: border-color 0.18s, box-shadow 0.18s;
+    }
+    .query-input:focus {
+      border-color: var(--indigo-bright);
+    }
+
+    .preset-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 12px;
+      flex-wrap: wrap;
+    }
+    .preset-label {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-right: 2px;
+    }
+    .ip-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 11px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      background: var(--bg-elevated);
+      color: var(--text-secondary);
+      font-size: 13px;
+      cursor: pointer;
+      transition: background-color 0.18s var(--ease);
+    }
+    .ip-chip:hover {
+      border-color: var(--border-hover);
+      color: var(--text-primary);
+    }
+    .ip-chip.active {
+      background: rgba(38, 87, 130, 0.18);
+      border-color: rgba(58, 108, 141, 0.65);
+      color: #17365D;
+    }
+    .ip-chip .chip-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #475569;
+    }
+    .ip-chip.active .chip-dot {
+      background: var(--indigo-bright);
+    }
+    .ip-chip .chip-tag {
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+    .ip-chip.active .chip-tag {
+      color: #17365D;
+    }
+
+    /* 2-column Layouts */
+    .grid-wb {
+      display: grid;
+      grid-template-columns: minmax(0, 1.32fr) minmax(0, 1fr);
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+    .grid-cls {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+      gap: 16px;
+    }
+    .grid-dom {
+      display: grid;
+      grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+      gap: 16px;
+    }
+    .grid-tasks {
+      display: grid;
+      grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+      gap: 16px;
+    }
+    .grid-ov-charts {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+    .grid-ov-bottom {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+      gap: 16px;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    /* Horizontal Composition Bars */
+    .bar-list {
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+    }
+    .bar-row {
+      display: grid;
+      grid-template-columns: 74px minmax(0, 1fr) 128px;
+      align-items: center;
+      gap: 12px;
+      cursor: pointer;
+      padding: 2px 4px;
+      border-radius: 4px;
+      transition: background 0.15s;
+    }
+    .bar-row:hover {
+      background: rgba(44, 84, 106, 0.03);
+    }
+    .bar-row.compact {
+      grid-template-columns: 68px minmax(0, 1fr) 118px;
+      gap: 10px;
+    }
+    .bar-label {
+      font-size: 13px;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .bar-row:hover .bar-label { color: var(--text-primary); }
+    .bar-track {
+      height: 11px;
+      border-radius: 4px;
+      background: #eef3f7;
+      overflow: hidden;
+      position: relative;
+    }
+    .bar-fill {
+      height: 100%;
+      border-radius: 4px;
+      background: #32658c;
+      min-width: 4px;
+    }
+    .bar-fill.cyan-grad {
+      background: #32658c;
+    }
+    .bar-fill.muted {
+      background: #768998;
+    }
+    .bar-val {
+      text-align: right;
+      font-size: 13px;
+      color: var(--text-primary);
+      white-space: nowrap;
+    }
+    .bar-val .sub {
+      color: var(--text-muted);
+      font-size: 13px;
+      margin-left: 3px;
+    }
+
+    /* Tables */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    th {
+      text-align: left;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-muted);
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    td {
+      padding: 10px 10px;
+      border-bottom: 1px solid var(--border);
+      font-size: 13px;
+      color: var(--text-primary);
+      vertical-align: middle;
+    }
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr.clickable {
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    tbody tr.clickable:hover {
+      background: rgba(38, 87, 130, 0.08);
+    }
+    tbody tr.selected {
+      background: rgba(38, 87, 130, 0.15);
+    }
+    tbody tr.selected td:first-child {
+    }
+
+    /* Category & Status Badges */
+    .cat-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 9px;
+      border-radius: 4px;
+      font-size: 13px;
+      font-weight: 500;
+      background: #fff;
+      border: 1px solid #c2d0de;
+      color: #3f5367;
+      white-space: nowrap;
+    }
+    .cat-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 9px;
+      border-radius: 4px;
+      font-size: 13px;
+      font-weight: 500;
+      white-space: nowrap;
+    }
+    .status-badge .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+    }
+    .status-running { background: var(--emerald-soft); color: #09615b; border: 1px solid rgba(10, 113, 91, 0.3); }
+    .status-running .dot { background: var(--emerald);  }
+    .status-done { background: var(--indigo-soft); color: #1b426b; border: 1px solid rgba(38, 87, 130, 0.32); }
+    .status-done .dot { background: var(--indigo-bright); }
+    .status-pending { background: var(--amber-soft); color: #86520b; border: 1px solid rgba(151, 93, 25, 0.32); }
+    .status-pending .dot { background: var(--amber); }
+    .status-paused { background: rgba(100, 116, 139, 0.16); color: #3f5367; border: 1px solid rgba(100, 116, 139, 0.3); }
+    .status-paused .dot { background: #526171; }
+
+    /* Pipeline Strip */
+    .pipeline-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+    }
+    .pipe-step {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 11px;
+      border-radius: 4px;
+      border: 1px solid transparent;
+      background: #fff;
+      cursor: pointer;
+      transition: background-color 0.18s var(--ease);
+      white-space: nowrap;
+    }
+    .pipe-step:hover, .pipe-step.active {
+      background: rgba(38, 87, 130, 0.14);
+      border-color: rgba(58, 108, 141, 0.4);
+    }
+    .pipe-num {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #eef3f7;
+      border: 1px solid #c2d0de;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 600;
+      display: grid;
+      place-items: center;
+      color: #17365D;
+    }
+    .pipe-step.active .pipe-num {
+      background: var(--indigo);
+      border-color: var(--indigo-bright);
+      color: #17212B;
+    }
+    .pipe-text {
+      font-size: 13px;
+      color: var(--text-primary);
+    }
+    .pipe-arrow {
+      color: #5f7386;
+      flex-shrink: 0;
+    }
+    .pipe-detail {
+      margin-top: 12px;
+      padding: 10px 13px;
+      border-radius: 4px;
+      background: #eef3f7;
+      border: 1px solid var(--border);
+      font-size: 13px;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .pipe-tags {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .mini-tag {
+      font-size: 13px;
+      padding: 2px 8px;
+      border-radius: 4px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      color: #17365D;
+    }
+
+    /* Slider Styling (Classification View) */
+    .slider-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+    .threshold-pill {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 4px;
+      background: var(--navy);
+      color: #FFFFFF;
+    }
+    input[type="range"].cape-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 4px;
+      background: #dae6ef;
+      outline: none;
+      cursor: pointer;
+    }
+    input[type="range"].cape-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #FFFFFF;
+      border: 3px solid var(--indigo);
+      cursor: pointer;
+      transition: transform 0.15s;
+    }
+    input[type="range"].cape-slider::-webkit-slider-thumb:hover {
+    }
+    input[type="range"].cape-slider::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #FFFFFF;
+      border: 3px solid var(--indigo);
+      cursor: pointer;
+    }
+    .slider-ticks {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-top: 6px;
+      font-family: var(--font-mono);
+    }
+
+    /* Tier Rows */
+    .tier-list {
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      margin-top: 16px;
+    }
+    .tier-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 12px;
+      border-radius: 4px;
+      background: #eef3f7;
+      border: 1px solid var(--border);
+    }
+    .tier-left {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      min-width: 0;
+    }
+    .tier-badge {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 700;
+      flex-shrink: 0;
+      color: #FFFFFF;
+    }
+    .tier-badge.l1 { background: var(--navy); }
+    .tier-badge.l2 { background: var(--navy); }
+    .tier-badge.l3 { background: var(--navy); }
+    .tier-name { font-size: 13px; font-weight: 600; color: var(--text-primary); }
+    .tier-desc { font-size: 13px; color: var(--text-muted); }
+    .tier-count {
+      font-family: var(--font-mono);
+      font-size: 13.5px;
+      font-weight: 600;
+      color: #17212B;
+      white-space: nowrap;
+    }
+
+    /* Hit Density Mini Tracks */
+    .density-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .density-row {
+      display: grid;
+      grid-template-columns: 74px minmax(0, 1fr) 92px;
+      align-items: center;
+      gap: 10px;
+    }
+    .density-track {
+      height: 5px;
+      border-radius: 4px;
+      background: #eef3f7;
+      position: relative;
+    }
+    .density-fill {
+      height: 100%;
+      border-radius: 4px;
+      background: #087e78;
+      position: relative;
+    }
+    .callout-box {
+      margin-top: 14px;
+      padding: 10px 12px;
+      border-radius: 4px;
+      background: #fff;
+      border: 1px solid var(--border);
+      font-size: 13px;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      line-height: 1.55;
+    }
+
+    /* Confidence Mini Bar in Domain Table */
+    .conf-cell {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .conf-bar {
+      width: 68px;
+      height: 6px;
+      border-radius: 4px;
+      background: #eef3f7;
+      overflow: hidden;
+    }
+    .conf-bar-fill {
+      height: 100%;
+      border-radius: 4px;
+      background: #32658c;
+    }
+
+    /* Inspector Panel */
+    .inspector-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      margin: 14px 0 16px;
+      padding: 12px 0;
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+    }
+    .meta-kv {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+      gap: 8px;
+    }
+    .meta-k { color: var(--text-muted); }
+    .meta-v { color: var(--text-primary); font-weight: 500; }
+
+    .root-chips {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+    .root-chip {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      padding: 2px 8px;
+      border-radius: 4px;
+      background: var(--bg-elevated);
+      border: 1px solid #c2d0de;
+      color: #1b426b;
+    }
+
+    .prob-list {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      margin-top: 10px;
+    }
+    .prob-row {
+      display: grid;
+      grid-template-columns: 64px minmax(0, 1fr) 46px;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+    }
+
+    /* Overview Donut & Legend */
+    .donut-layout {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+    }
+    .donut-svg-wrap {
+      width: 196px;
+      height: 196px;
+      flex-shrink: 0;
+      position: relative;
+    }
+    .donut-legend {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .legend-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 4px 8px;
+      border-radius: 4px;
+      font-size: 13px;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .legend-item:hover, .legend-item.active {
+      background: rgba(44, 84, 106, 0.06);
+    }
+    .legend-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+    .legend-swatch {
+      width: 9px;
+      height: 9px;
+      border-radius: 3px;
+      flex-shrink: 0;
+    }
+
+    /* Insight Bullets */
+    .insight-list {
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+    .insight-item {
+      padding: 12px 14px;
+      border-radius: 4px;
+      background: #eef3f7;
+      border: 1px solid var(--border);
+      display: flex;
+      gap: 11px;
+      align-items: flex-start;
+    }
+    .insight-num {
+      width: 24px;
+      height: 24px;
+      border-radius: 4px;
+      background: var(--indigo-soft);
+      border: 1px solid rgba(58, 108, 141, 0.32);
+      color: #1b426b;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 700;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+    .insight-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-bottom: 3px;
+    }
+    .insight-desc {
+      font-size: 13px;
+      color: var(--text-secondary);
+      line-height: 1.55;
+    }
+
+    /* SVG Chart Tooltip */
+    .chart-box {
+      position: relative;
+      width: 100%;
+    }
+    .svg-tooltip {
+      position: absolute;
+      pointer-events: none;
+      background: #fff;
+      border: 1px solid var(--indigo);
+      border-radius: 4px;
+      padding: 7px 10px;
+      font-size: 13px;
+      color: #17212B;
+      opacity: 0;
+      transform: translate(-50%, -100%);
+      transition: opacity 0.14s ease;
+      white-space: nowrap;
+      z-index: 20;
+    }
+    .svg-tooltip.show { opacity: 1; }
+
+    /* Form Fields (Tasks View) */
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 13px;
+    }
+    .form-label {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .pill-select-row {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .pill-opt {
+      flex: 1;
+      min-width: 56px;
+      padding: 7px 8px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      background: var(--bg-input);
+      color: var(--text-secondary);
+      font-size: 13px;
+      cursor: pointer;
+      text-align: center;
+      transition: background-color 0.16s;
+    }
+    .pill-opt.active {
+      background: var(--indigo-soft);
+      border-color: rgba(58, 108, 141, 0.55);
+      color: #17212B;
+      font-weight: 600;
+    }
+
+    /* Tabs (Data Management) */
+    .tabs-bar {
+      display: inline-flex;
+      gap: 6px;
+      padding: 4px;
+      background: #eef3f7;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+    .tab-btn {
+      padding: 7px 14px;
+      border-radius: 4px;
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background-color 0.18s var(--ease);
+    }
+    .tab-btn:hover { color: var(--text-primary); }
+    .tab-btn.active {
+      background: var(--navy);
+      color: #FFFFFF;
+      font-weight: 600;
+    }
+
+    .action-links {
+      display: inline-flex;
+      gap: 10px;
+    }
+    .text-link {
+      background: none;
+      border: none;
+      color: #245b81;
+      font-size: 13px;
+      cursor: pointer;
+      padding: 0;
+      transition: color 0.15s;
+    }
+    .text-link:hover {
+      color: var(--cyan);
+      text-decoration: underline;
+    }
+
+    /* Compliance & Calibration */
+    .check-list {
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+    .check-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+      color: var(--text-primary);
+    }
+    .check-icon {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--emerald-soft);
+      border: 1px solid rgba(10, 113, 91, 0.35);
+      color: var(--emerald);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+    .calib-progress {
+      height: 8px;
+      border-radius: 4px;
+      background: #eef3f7;
+      overflow: hidden;
+      margin: 14px 0 8px;
+    }
+    .calib-fill {
+      height: 100%;
+      border-radius: 4px;
+      background: #32658c;
+    }
+
+    /* Filter Toolbar */
+    .filter-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+      padding: 14px 16px;
+    }
+    .filter-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      flex: 1;
+    }
+    .search-box {
+      position: relative;
+      min-width: 220px;
+      flex: 1;
+      max-width: 310px;
+    }
+    .search-box svg {
+      position: absolute;
+      left: 11px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 15px;
+      height: 15px;
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+    .search-box .input {
+      width: 100%;
+      padding-left: 34px;
+    }
+
+    /* Pagination */
+    .pagination {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .page-nums {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .page-btn {
+      min-width: 30px;
+      height: 30px;
+      padding: 0 8px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      background: var(--bg-elevated);
+      color: var(--text-secondary);
+      font-size: 13px;
+      cursor: pointer;
+      transition: background-color 0.15s;
+    }
+    .page-btn:hover:not(:disabled) { border-color: var(--border-hover); color: #17212B; }
+    .page-btn.active {
+      background: var(--indigo);
+      border-color: var(--indigo-bright);
+      color: #FFFFFF;
+      font-weight: 600;
+    }
+    .page-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 7, 12, 0.74);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 80;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      width: 100%;
+      max-width: 580px;
+      background: #ffffff;
+      border: 1px solid var(--border-hover);
+      border-radius: 4px;
+      padding: 20px 22px;
+    }
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 14px;
+    }
+    .modal-close {
+      width: 30px;
+      height: 30px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      background: var(--bg-elevated);
+      color: var(--text-secondary);
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+    }
+    .modal-close:hover { color: #17212B; border-color: var(--border-hover); }
+    .code-preview {
+      background: #eef3f7;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 12px 14px;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      color: #3f5367;
+      overflow-x: auto;
+      line-height: 1.65;
+      white-space: pre;
+    }
+
+    /* Toast */
+    .toast-stack {
+      position: fixed;
+      right: 22px;
+      bottom: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      z-index: 100;
+      pointer-events: none;
+    }
+    .toast {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 10px 15px;
+      border-radius: 4px;
+      background: #ffffff;
+      border: 1px solid var(--border-hover);
+      color: #17212B;
+      font-size: 13px;
+      max-width: 380px;
+    }
+    .toast.success { border-color: rgba(10, 113, 91, 0.55); }
+    .toast.error { border-color: rgba(145, 49, 49, 0.55); }
+    .toast.info { border-color: rgba(38, 87, 130, 0.55); }
+
+    /* Footer */
+    .footer {
+      border-top: 1px solid var(--border);
+      padding: 13px 26px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 13px;
+      color: var(--text-muted);
+      background: #fff;
+      flex-wrap: wrap;
+    }
+
+    /* Sidebar Overlay for Mobile */
+    .sidebar-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.6);
+      z-index: 35;
+    }
+    .sidebar-overlay.open { display: block; }
+
+    /* Highlight flash on new row */
+
+    /* Responsive */
+    @media (max-width: 1180px) {
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .grid-wb, .grid-cls, .grid-dom, .grid-tasks, .grid-ov-charts, .grid-ov-bottom, .grid-2 {
+        grid-template-columns: 1fr;
+      }
+    }
+    @media (max-width: 860px) {
+      .sidebar { transform: translateX(-100%); }
+      .sidebar.open { transform: translateX(0); }
+      .main-wrap { margin-left: 0; }
+      .mobile-menu-btn { display: inline-flex; }
+      .topbar { padding: 0 14px; }
+      .content { padding: 16px 14px 24px; }
+      .topbar-ip-chip { display: none; }
+      .query-row { flex-wrap: wrap; }
+      .donut-layout { flex-direction: column; }
+    }
+  
+
+    /* Research workbench — restrained controls and ruled data tables */
+    [hidden]{display:none!important}
+    button,select,input{font-family:inherit}
+    :focus-visible{outline:2px solid #32658c!important;outline-offset:2px}
+    a{color:var(--navy);text-decoration:none}
+    a:hover,.text-link:hover{text-decoration:underline}
+    button{font-size:14px}
+    :where(input,button,select){accent-color:var(--navy)}
+    .brand{padding:16px 17px;gap:10px}
+    .brand img{display:block}
+    .brand-title{font:700 23px/1 Georgia,serif;color:var(--navy);letter-spacing:.02em}
+    .brand-sub{font-size:12px;margin-top:4px}
+    .nav-scroll{padding:16px 10px}
+    .nav-item,.nav-subitem,.nav-group-btn{font-size:14px;font-weight:500;min-height:40px;color:#35495e}
+    .nav-item:hover,.nav-group-btn:hover,.nav-subitem:hover{background:#f1f5f8;text-decoration:none}
+    .nav-item.active,.nav-subitem.active{background:#e7eff6;color:var(--navy);font-weight:600;box-shadow:inset 3px 0 var(--navy)}
+    .nav-item.active svg,.nav-group-btn svg,.nav-item svg{color:#32658c}
+    .nav-subitem:before{display:none}
+    .nav-subitem{padding-left:20px}
+    .nav-sublist{margin:4px 0 8px 20px;padding:0 0 0 10px;border-left:1px solid var(--border);max-height:200px}
+    .sidebar-footer,.topbar{background:#fff}
+    .sidebar-footer{padding:16px}
+    .sidebar-exit{justify-content:center}
+    .topbar{padding:0 26px;border-color:var(--border)}
+    .topbar-title{font-size:15px;font-weight:600;color:var(--navy)}
+    .catalogue{font-weight:500;font-size:14px}
+    .topbar-ip-chip,.api-pill,.user-pill,.ip-chip,.toggle-pill,.page-badge{border-radius:4px}
+    .topbar-ip-chip,.api-pill,.user-pill{font-size:13px;background:white;color:#37546d;border:1px solid var(--border);padding:6px 10px;line-height:1.4}
+    .user-pill{border:0;padding:2px 0 2px 8px}
+    .user-avatar{color:#17365d;background:#e6eef7;border:0}
+    .user-pill:hover,.api-pill:hover,.topbar-ip-chip:hover{background:#f1f5f9;color:#17365d}
+    .topbar-ip-chip .dot,.ip-chip .chip-dot{display:none}
+    .api-pill .status-dot{background:#9b631f;border-radius:50%}
+    .user-menu,.modal-box,.toast,.svg-tooltip{box-shadow:0 6px 24px #17365d1a}
+    .page-head{margin-bottom:16px;gap:12px}
+    .page-title{font:700 26px/1.35 var(--font-serif);color:var(--navy);letter-spacing:0}
+    .page-subtitle{font-size:14px;line-height:1.6;color:var(--text-muted);margin-top:5px}
+    .page-badge.accent{color:#205372;background:#edf3f8;border:1px solid #c8d9e7}
+    .card,.query-card{padding:16px 18px;border:1px solid var(--border);background:white}
+    .card:hover{border-color:var(--border)}
+    .card-header{margin-bottom:14px;gap:10px;flex-wrap:wrap}
+    .card-title{font:700 17px/1.45 var(--font-serif);color:var(--navy);flex-wrap:wrap;gap:8px}
+    .card-title .mono{font-weight:400}
+    .card-sub,.text-link,.toggle-pill,.ip-chip,.seg-btn,.select,.cat-badge,.tier-count,.tier-desc,.tier-name{font-size:13px}
+    .segmented{padding:3px;background:#fff;border-color:#c1cfdc}
+    .seg-btn.active,.btn-primary,.page-btn.active{background:#17365d;color:white}
+    .seg-btn:not(.active):hover{background:#e9f0f7;color:var(--navy)}
+    .btn{font-size:14px;border-radius:4px}
+    .btn-primary:hover{background:#254d75;color:white}
+    .btn-secondary{background:white;border-color:#b7c6d4;color:var(--navy)}
+    .btn-secondary:hover{background:#eef3f7;color:var(--navy)}
+    .btn-sm{font-size:13px}
+    .query-card{padding:0;background:none;border:none;margin-bottom:18px}
+    .query-row{gap:10px}
+    .query-input,.query-row button{height:42px;border-radius:4px}
+    .query-input{border-color:#a9bece;font:16px var(--font-mono);color:#17212b}
+    .query-input:focus{border-color:#32658c}
+    .preset-row{gap:8px;margin-top:10px}
+    .preset-label{font-size:13px;margin-right:6px}
+    .ip-chip{padding:4px 9px;gap:8px;background:#fff;border-color:#d1dce5}
+    .ip-chip.active{background:#e6f1f2;border-color:#8bb7b3;color:#075c58}
+    .ip-chip.active .chip-tag{color:#075c58}
+    .ip-chip .chip-tag{font-size:12px}
+    .grid-wb{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
+    .chart-labels{display:flex;justify-content:space-between;color:var(--text-muted);font-size:13px;border-bottom:1px solid var(--border);padding:6px 0}
+    .bar-list{gap:0}
+    .bar-row,.bar-row.compact{display:grid;width:100%;text-align:left;align-items:center;grid-template-columns:68px minmax(0,1fr) 124px;gap:10px;background:transparent;border:0;cursor:pointer;min-height:36px;padding:6px 0}
+    .bar-row:hover{background:#f3f7fa}
+    .bar-row.compact{min-height:35px}
+    .bar-label{font-size:14px;color:var(--text-primary)}
+    .bar-track,.density-track{height:12px;border-radius:0;background:#f0f4f7}
+    .bar-fill,.bar-fill.cyan-grad,.density-fill{min-width:0;border-radius:0;background:#32658c}
+    .bar-fill.muted{background:#829bb0}
+    .bar-row:first-child .bar-fill:not(.muted),.density-fill{background:#087e78}
+    .bar-val{font-size:14px;text-align:right}
+    .bar-val strong{font-weight:600}
+    .bar-val .sub{font-size:13px;display:inline-block;width:61px;color:var(--text-muted);text-align:right}
+    .table-wrap{overflow:auto}
+    table{font-size:14px}
+    th,td{padding:8px 10px;line-height:1.4}
+    th{background:#f2f6f9;color:#40556c;font-size:13px;font-weight:600;white-space:nowrap}
+    td{color:#253747;font-size:14px}
+    tbody tr:hover,tbody tr.clickable:hover{background:#f1f6fa}
+    tbody tr.selected{background:#e9f2f8}
+    .cat-badge{background:none;border:none;color:var(--text-secondary);padding:0;gap:7px}
+    .cat-dot,.legend-swatch{border-radius:2px;width:8px;height:8px}
+    .pipe-step{border-radius:4px;font-size:13px}
+    .pipe-detail{font-size:14px;line-height:1.65}
+    .fig-note{border-top:1px solid var(--border);color:var(--text-muted);padding-top:12px;font-size:13px;margin-top:12px}
+    .callout-box,.tier-row,.pipe-detail,.insight-item{border-radius:4px;background:var(--bg-app)}
+    .insight-title{font-size:14px;color:var(--navy)}
+    .insight-desc,.callout-box{font-size:13px}
+    .density-row{grid-template-columns:80px minmax(0,1fr) 94px}
+    .donut-svg-wrap{min-width:120px}
+    .tier-badge{background:#e9f0f7!important;color:var(--navy);font:600 13px var(--font-mono);border-radius:3px}
+    .page-actions{flex-wrap:wrap;gap:10px}
+    .filter-controls{flex-wrap:wrap}
+    .donut-layout{gap:12px}
+    .donut-legend{min-width:138px}
+    .chart-box{min-width:0}
+    .legend-item{font-size:13px}
+    #clsBarsList{display:grid}
+    @media(max-width:1220px){
+      .grid-wb,.grid-cls,.grid-dom,.grid-tasks,.grid-ov-charts,.grid-ov-bottom,.grid-2{grid-template-columns:1fr}
+      .card,.grid-wb>*,.grid-cls>*,.grid-dom>*{min-width:0}
+      .page-head{align-items:start}
+    }
+    @media(max-width:1180px) and (min-width:940px){
+      .kpi-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+      .kpi-card{padding:0 12px}
+    }
+    @media(max-width:939px){
+      .kpi-card:nth-child(3){border-left:none}
+      #view-classification .kpi-card:nth-child(3){border-left:1px solid var(--border)}
+      .topbar{padding:0 14px}
+      .kpi-card{padding:0 14px}
+      .pipeline-strip{flex-wrap:wrap}
+    }
+    @media(max-width:700px){
+      .grid-wb,.grid-cls,.grid-dom,.grid-tasks,.grid-ov-charts,.grid-ov-bottom,.grid-2{grid-template-columns:minmax(0,1fr)}
+      .bar-row,.bar-row.compact{grid-template-columns:60px minmax(0,1fr) 114px;gap:6px}
+      .bar-val .sub{width:auto}
+      .topbar-left,.topbar-right{gap:8px}
+      .topbar-title,.catalogue,#userNameText{display:none}
+      .page-title{font-size:23px}
+      .query-input-wrap{flex-basis:100%;min-width:0}
+      .query-row button{flex:auto}
+      .preset-label{flex-basis:100%}
+      .preset-row{flex-wrap:wrap;gap:6px}
+      .ip-chip{flex:1 1 44%;justify-content:space-between;gap:5px;padding:5px;font-size:12px}
+      .ip-chip .chip-tag{white-space:normal;min-width:0}
+      .kpi-card{padding:0 10px}
+      .kpi-value{font-size:22px}
+      .kpi-label,.kpi-sub,.card-sub{font-size:12px}
+      #view-classification .kpi-grid{grid-template-columns:1fr}
+      #view-classification .kpi-card{border:0!important}
+      #view-classification .kpi-body{display:grid;grid-template-columns:1fr auto;align-items:center}
+      #view-classification .kpi-value{grid-area:1 / 2 / 3 / 3}
+      .pipe-arrow{display:none}.pipe-step{min-width:112px}
+      .pipe-detail,.filter-bar{flex-direction:column;align-items:stretch}
+      .card{padding:14px}
+      .query-card{padding:0}
+      .card-header,.card-title{flex-wrap:wrap;gap:6px}
+      .page-actions{max-width:100%}
+      .card-header .select,.page-actions .select{max-width:100%}
+      .donut-legend{width:100%}
+      .user-menu{max-width:80vw}
+      .content{padding:16px 12px 24px}
+      .grid-wb .card:first-child>div:last-child{flex-wrap:wrap;gap:8px}
+      .tier-row,.tag-row,.callout-box{flex-wrap:wrap}
+    }
+    @media print{
+      .sidebar,.topbar,.toast-stack,.query-card,.page-actions{display:none}
+      .main-wrap{margin:0}.content{padding:0}
+      .card,.kpi-grid{break-inside:avoid}
+      html,body{background:#fff;height:auto;overflow:visible}
+    }
+
+    .chart-labels{display:grid;grid-template-columns:68px minmax(0,1fr) 124px;gap:10px;align-items:center;padding:4px 0 8px}
+    .chart-labels>span:last-child{text-align:right}
+    .chart-labels>span:nth-child(2){display:flex;justify-content:space-between;font:12px var(--font-mono)}
+    .bar-track,.bar-row .bar-fill{border-radius:0}
+    .bar-row .bar-track{overflow:visible}
+    .bar-row .bar-track:after{content:"";position:absolute;left:50%;top:0;height:100%;border-left:1px solid rgba(23,54,93,.17)}
+    #view-classification .bar-row.compact{min-height:32px;padding:5px 0}
+    #view-classification .bar-val{display:flex;justify-content:space-between;align-items:center}
+    #view-classification .bar-val strong{flex:auto;text-align:right}
+    #view-workbench .bar-row{min-height:35px}
+    #view-workbench .fig-note{margin:12px 0 0;padding:10px 0 0}
+    .nav-subitem.active:hover,.nav-item.active:hover{background:#e7eff6}
+    .filter-controls .search-box,.filter-controls .search-box input{min-width:0;max-width:100%}
+    .table-wrap table{font-variant-numeric:tabular-nums}
+    .grid-dom td:nth-child(3),.grid-dom td:nth-child(4),.grid-dom th:nth-child(3),.grid-dom th:nth-child(4){text-align:right;white-space:nowrap}
+    .grid-dom td:first-child{min-width:140px;overflow-wrap:anywhere}
+    #clsThresholdSlider{cursor:pointer}
+    #userNameText{max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .user-menu-name{overflow-wrap:anywhere}
+    .toast-stack{max-width:calc(100vw - 36px)}
+    .kpi-sub{overflow-wrap:anywhere}
+    @media(max-width:700px){
+      .chart-labels{grid-template-columns:60px minmax(0,1fr) 114px;gap:6px;font-size:12px}
+      .chart-labels>span:nth-child(2)>span:nth-child(2){display:none}
+      .filter-controls,.filter-controls>*{width:100%!important}
+      .filter-controls select{flex:auto}
+      #view-classification .bar-val .sub{min-width:52px}
+      .ip-chip .chip-tag{font-size:11px}
+      .cls-preset-btn{padding-inline:6px}
+      .table-wrap th,.table-wrap td{white-space:nowrap}
+      .grid-tasks td:first-child{white-space:normal;min-width:150px}
+      .tab-btn{white-space:nowrap}
+      #dataAssetTabs{flex-wrap:wrap;max-width:100%}
+    }
+    @media(min-width:1221px) and (max-height:850px){
+      .kpi-grid{padding:10px 0}
+      .card-header{margin-bottom:10px}
+      .content{padding-top:18px}
+    }
+</style>
+</head>
+<body>
+  <div class="app-shell">
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+    <!-- Left Fixed Sidebar (220px) -->
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <a href="./cape.html" aria-label="返回样本目录"><img src="./cape-mark.svg" alt="" width="34" height="34"></a>
+        <div class="brand-text">
+          <span class="brand-title">CAPE</span>
+          <span class="brand-sub">网络用户群体画像系统</span>
+        </div>
+      </div>
+
+      <nav class="nav-scroll" aria-label="主导航">
+        <button class="nav-item active" data-view="workbench">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4.5v-6h3v6H18a1 1 0 0 0 1-1V9.5"/></svg>
+          <span>工作台</span>
+        </button>
+
+        <button class="nav-item" data-view="tasks">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 12 12 17 22 12"/><polyline points="2 17 12 22 22 17"/></svg>
+          <span>测量任务</span>
+        </button>
+
+        <div class="nav-group" id="navGroupAnalysis">
+          <button class="nav-group-btn" id="toggleAnalysisGroup" type="button">
+            <span class="nav-group-left">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+              <span>画像分析</span>
+            </span>
+            <svg class="nav-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+          </button>
+          <div class="nav-sublist">
+            <button class="nav-subitem" data-view="overview">画像总览</button>
+            <button class="nav-subitem" data-view="classification">分类结果</button>
+            <button class="nav-subitem" data-view="domains">域名明细分析</button>
+          </div>
+        </div>
+
+        <button class="nav-item" data-view="data">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+          <span>数据管理</span>
+        </button>
+
+        <a class="nav-item" id="reportLink" href="./dashboard.html" style="text-decoration:none" title="查看内置样本数据面板">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="14" rx="2"/><path d="M8 21h8M12 17v4"/><path d="M7 13l3-4 3 3 4-6"/></svg>
+          <span>数据面板</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="version-line">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+          <span>CAPE v0.1 (研究原型)</span>
+        </div>
+        <a class="sidebar-exit" href="./cape.html?mode=login">
+          <span>← 退出至登录页</span>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+        </a>
+      </div>
+    </aside>
+
+    <!-- Main Right Area -->
+    <div class="main-wrap">
+      <!-- Top Bar -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="展开菜单">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+          </button>
+          <span class="topbar-title" id="topbarTitle">工作台</span>
+          <button class="topbar-ip-chip mono" id="topbarIpChip" title="点击返回工作台切换解析器">
+            <span class="dot"></span>
+            <span id="topbarIpText">121.101.135.1</span>
+          </button>
+        </div>
+
+        <div class="topbar-right">
+          <button class="api-pill" id="apiToggleBtn" title="点击尝试连接本地 FastAPI 后端 (http://127.0.0.1:8000/api/portrait)">
+            <span class="status-dot"></span>
+            <span id="apiStatusText">来源：内置演示样本</span>
+          </button>
+
+          <a class="catalogue" href="./cape.html">样本目录</a>
+
+          <div class="user-wrap">
+            <button class="user-pill" id="userPillBtn" type="button">
+              <span class="user-avatar">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+              </span>
+              <span id="userNameText">演示访客</span>
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--text-muted)"><polyline points="6 9 12 15 18 9"/></svg>
+            </button>
+            <div class="user-menu" id="userMenu">
+              <div class="user-menu-head">
+                <div class="user-menu-name" id="userMenuName">演示访客</div>
+                <div class="user-menu-role mono">FastAPI · 127.0.0.1:8000</div>
+              </div>
+              <button class="user-menu-item" id="menuConnectApi" type="button">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+                <span>切换/探测后端 API</span>
+              </button>
+              <a class="user-menu-item" href="./cape.html">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                <span>返回样本目录</span>
+              </a>
+              <a class="user-menu-item danger" href="./cape.html?mode=login">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+                <span>退出至登录页</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Main Views -->
+      <main class="content">
+        <!-- ================= VIEW 1: 工作台 ================= -->
+        <section class="view active" id="view-workbench">
+          <div class="page-head">
+            <div>
+              <div class="page-title-row">
+                <h1 class="page-title">解析器画像工作台</h1>
+                <span class="page-badge accent" id="wbArchetypeBadge">内置样本</span>
+              </div>
+              <p class="page-subtitle">按解析器查询缓存命中与域名业务构成。离线模式下，非预置 IP 仅生成模拟结果。</p>
+            </div>
+          </div>
+
+          <!-- IP Query Card -->
+          <div class="card query-card">
+            <div class="query-row">
+              <div class="query-input-wrap">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                <input class="query-input" id="ipQueryInput" aria-label="解析器 IPv4" type="text" value="121.101.135.1" placeholder="输入开放 DNS 解析器 IPv4，例如 121.101.135.1" autocomplete="off" />
+              </div>
+              <button class="btn btn-primary" id="btnGeneratePortrait" type="button">
+                <span>查询画像</span>
+              </button>
+              <button class="btn btn-secondary" id="btnRandomExample" type="button">随机样本</button>
+            </div>
+            <div class="preset-row" id="presetChipsRow">
+              <span class="preset-label">内置样本</span>
+              <!-- Populated by JS -->
+            </div>
+          </div>
+
+          <!-- 4 KPI Cards -->
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <div class="kpi-body">
+                <div class="kpi-label">总探测次数</div>
+                <div class="kpi-value num" id="wbKpiProbes">534,225</div>
+                <div class="kpi-sub">非递归查询 · RD = 0</div>
+              </div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-body">
+                <div class="kpi-label">缓存命中次数</div>
+                <div class="kpi-value num" id="wbKpiHits">503,024</div>
+                <div class="kpi-sub" id="wbKpiHitsSub">第二轮 10 天连续探测</div>
+              </div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-body">
+                <div class="kpi-label">缓存命中率</div>
+                <div class="kpi-value num" id="wbKpiRate">94.16%</div>
+                <div class="kpi-sub">命中次数 / 总探测次数</div>
+              </div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-body">
+                <div class="kpi-label">命中域名数</div>
+                <div class="kpi-value num" id="wbKpiDomains">9,360</div>
+                <div class="kpi-sub">按域名去重</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Composition + Top 6 Grid -->
+          <div class="grid-wb">
+            <div class="card">
+              <div class="card-header">
+                <div class="card-title">
+                  <span>业务域名构成</span>
+                  <span class="mono" style="font-size:13px;color:var(--text-secondary)" id="wbCompIp">(121.101.135.1)</span>
+                </div>
+                <button class="toggle-pill active" id="wbHideUnclassBtn" type="button">
+                  <span id="wbHideUnclassLabel">隐藏未分类 (54.8%)</span>
+                </button>
+              </div>
+              <div class="chart-labels"><span>前六类</span><span id="wbScale"></span><span>域名数（占比）</span></div>
+              <div class="bar-list" id="wbCompBars"></div>
+              <div style="margin-top:14px;padding-top:11px;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--text-muted)">
+                <span id="wbCompFoot">占比以全部命中域名为分母</span>
+                <button class="text-link" type="button" data-jump="classification">查看分类结果 →</button>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div class="card-title">高频命中域名</div>
+                <button class="text-link" type="button" data-jump="domains">样本明细 →</button>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>域名</th>
+                      <th>类别</th>
+                      <th style="text-align:right">命中次数 / 天数</th>
+                    </tr>
+                  </thead>
+                  <tbody id="wbTopDomainsBody"></tbody>
+                </table>
+              </div>
+              <p class="fig-note" id="wbTopNote"></p>
+            </div>
+          </div>
+
+          <!-- 5-Step Pipeline Status Strip -->
+          <div class="card">
+            <div class="card-header" style="margin-bottom:12px">
+              <div class="card-title">
+                <span>研究方法与统计口径</span>
+              </div>
+              <span class="card-sub">选择条目查看说明</span>
+            </div>
+            <div class="pipeline-strip" id="wbPipelineStrip"></div>
+            <div class="pipe-detail" id="wbPipelineDetail"></div>
+          </div>
+        </section>
+
+        <!-- ================= VIEW 2: 测量任务 ================= -->
+        <section class="view" id="view-tasks">
+          <div class="page-head">
+            <div>
+              <div class="page-title-row">
+                <h1 class="page-title">测量任务管理</h1>
+                <span class="page-badge">任务示例</span>
+              </div>
+              <p class="page-subtitle">本地演示记录。任务操作仅更新当前页面，不会执行网络测量。</p>
+            </div>
+            <div class="page-actions">
+              <button class="btn btn-secondary btn-sm" id="btnQuickFillTask" type="button">填入示范参数</button>
+            </div>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <div class="kpi-body">
+                <div class="kpi-label">累计任务</div>
+                <div class="kpi-value num" id="taskKpiTotal">36</div>
+                <div class="kpi-sub">含 28 条历史示例</div>
+              </div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-body">
+                <div class="kpi-label">运行中</div>
+                <div class="kpi-value num" id="taskKpiRunning">5</div>
+                <div class="kpi-sub">全部遵循 ≤1 q/s 限速</div>
+              </div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-body">
+                <div class="kpi-label">已完成</div>
+                <div class="kpi-value num" id="taskKpiDone">27</div>
+                <div class="kpi-sub">二进制 .bin 归档可用</div>
+              </div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-body">
+                <div class="kpi-label">待校验</div>
+                <div class="kpi-value num" id="taskKpiPending">4</div>
+                <div class="kpi-sub">等待 TTL 阶梯复核</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid-tasks">
+            <!-- Left Task Table -->
+            <div class="card">
+              <div class="card-header">
+                <div class="card-title">探测任务队列</div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+                  <div class="search-box" style="min-width:170px;max-width:210px">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                    <input class="input" id="taskSearchInput" placeholder="搜索任务名 / 目标 IP" style="padding-top:6px;padding-bottom:6px;font-size:13px" />
+                  </div>
+                  <div class="segmented" id="taskFilterPills">
+                    <button class="seg-btn active" data-status="all" type="button">全部</button>
+                    <button class="seg-btn" data-status="running" type="button">运行中</button>
+                    <button class="seg-btn" data-status="done" type="button">已完成</button>
+                    <button class="seg-btn" data-status="pending" type="button">待校验</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>任务信息</th>
+                      <th>目标规模 / 词表</th>
+                      <th>速率</th>
+                      <th>进度</th>
+                      <th>状态</th>
+                      <th style="text-align:right">操作</th>
+                    </tr>
+                  </thead>
+                  <tbody id="taskTableBody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- Right New Task Form -->
+            <div class="card" style="align-self:start">
+              <div class="card-header" style="margin-bottom:14px">
+                <div class="card-title">新建任务参数</div>
+                <span class="page-badge accent">示例配置</span>
+              </div>
+              <form id="createTaskForm">
+                <div class="form-group">
+                  <label class="form-label" for="newTaskName">任务名称</label>
+                  <input class="input" id="newTaskName" type="text" placeholder="例如：华东教育网开放解析器7日复测" required />
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label" for="newTaskTarget">
+                    <span>目标解析器 IP / 节点池</span>
+                    <span class="mono" style="font-size:11px;color:var(--text-muted)">IPv4 或 .bin 池</span>
+                  </label>
+                  <input class="input mono" id="newTaskTarget" type="text" value="121.101.135.1" placeholder="121.101.135.1 或 2000_pool" required />
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label" for="newTaskList">候选域名词表</label>
+                  <select class="select" id="newTaskList">
+                    <option value="web_cn_full.csv (12,480)">web_cn_full.csv（12,480 条中文网站）</option>
+                    <option value="app_cn_full.csv (8,501)">app_cn_full.csv（8,501 条移动应用）</option>
+                    <option value="web+app 联合词表 (20,981)" selected>Web + App 联合词表（20,981 条）</option>
+                  </select>
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label">
+                    <span>探测速率上限</span>
+                    <span class="mono" style="color:var(--emerald)" id="newTaskRateLabel">0.8 q/s · 示例</span>
+                  </label>
+                  <input class="cape-slider" id="newTaskRate" type="range" min="0.2" max="1.0" step="0.1" value="0.8" />
+                  <div class="slider-ticks"><span>0.2 q/s</span><span>0.6 q/s</span><span>1.0 q/s 上限</span></div>
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label">持续观测周期</label>
+                  <div class="pill-select-row" id="taskDaysGroup">
+                    <button class="pill-opt" type="button" data-days="3">3 天</button>
+                    <button class="pill-opt" type="button" data-days="7">7 天</button>
+                    <button class="pill-opt active" type="button" data-days="10">10 天</button>
+                    <button class="pill-opt" type="button" data-days="14">14 天</button>
+                  </div>
+                </div>
+
+                <div style="padding:10px 12px;border-radius:9px;background:#eef3f7;border:1px solid var(--border);margin-bottom:14px;font-size:12px;color:var(--text-secondary);display:flex;align-items:center;gap:8px">
+                  <span class="check-icon" style="width:18px;height:18px">
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
+                  </span>
+                  <span>示例使用 <strong class="mono" style="color:#17365D">RD=0</strong> 非递归位</span>
+                </div>
+
+                <button class="btn btn-primary" type="submit" style="width:100%">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                  <span>添加演示任务</span>
+                </button>
+              </form>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= VIEW 3: 画像总览 ================= -->
+        <section class="view" id="view-overview">
+          <div class="page-head">
+            <div>
+              <div class="page-title-row">
+                <h1 class="page-title">网络画像总览</h1>
+                <span class="page-badge accent mono" id="ovIpBadge">121.101.135.1</span>
+              </div>
+              <p class="page-subtitle" id="ovSubtitle">业务域名不含基础设施和未分类项。下方趋势为模拟序列，不是实际采集日志。</p>
+            </div>
+            <div class="page-actions">
+              <select class="select mono" id="ovIpSelect" aria-label="切换预设解析器"></select>
+            </div>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <div class="kpi-body">
+                <div class="kpi-label">已分类业务域名</div>
+                <div class="kpi-value num" id="ovKpiClassified">4,229</div>
+                <div class="kpi-sub" id="ovKpiClassifiedSub">覆盖率 45.2% · 12 类体系</div>
+              </div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-body">
+                <div class="kpi-label">估算日均命中</div>
+                <div class="kpi-value num" id="ovKpiDaily">45,729</div>
+                <div class="kpi-sub">按 11 天演示窗口折算</div>
+              </div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-body">
+                <div class="kpi-label">主导功能类别</div>
+                <div class="kpi-value" id="ovKpiTopCat" style="font-size:22px">科技工具</div>
+                <div class="kpi-sub" id="ovKpiTopCatSub">占命中域名 12.2%</div>
+              </div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-body">
+                <div class="kpi-label">未分类域名数</div>
+                <div class="kpi-value num" id="ovUnclassified">—</div>
+                <div class="kpi-sub" id="ovUnclassifiedSub">未分类占比</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid-ov-charts">
+            <!-- Trend SVG Area Chart -->
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <div class="card-title">每日命中次数（模拟）</div>
+                  <div class="card-sub">纵轴：千次 · 横轴：模拟日序号</div>
+                </div>
+                <div class="segmented" id="trendRangeToggle">
+                  <button class="seg-btn active" data-range="7" type="button">7 天</button>
+                  <button class="seg-btn" data-range="30" type="button">30 天</button>
+                </div>
+              </div>
+              <div class="chart-box" id="trendChartBox">
+                <svg id="trendChartSvg" viewBox="0 0 640 230" style="width:100%;height:230px;display:block;overflow:visible"></svg>
+                <div class="svg-tooltip" id="trendTooltip"></div>
+              </div>
+            </div>
+
+            <!-- Interactive Donut Chart -->
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <div class="card-title">业务域名占比</div>
+                  <div class="card-sub">分母：全部业务域名</div>
+                </div>
+                <span class="card-sub mono" id="donutTotalBadge">已分类 4,229</span>
+              </div>
+              <div class="donut-layout">
+                <div class="donut-svg-wrap">
+                  <svg id="donutSvg" viewBox="0 0 200 200" style="width:100%;height:100%"></svg>
+                </div>
+                <div class="donut-legend" id="donutLegend"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid-ov-bottom">
+            <div class="card">
+              <div class="card-header">
+                <div class="card-title">来源与限制</div>
+                <span class="page-badge" id="ovInsightArchetype">自动生成</span>
+              </div>
+              <div class="insight-list" id="ovInsightsList"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div class="card-title">高频命中域名</div>
+                <button class="text-link" type="button" data-jump="domains">进入明细分析 →</button>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>域名</th>
+                      <th>类别</th>
+                      <th>活跃天数</th>
+                      <th style="text-align:right">累计命中</th>
+                    </tr>
+                  </thead>
+                  <tbody id="ovTopDomainsBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= VIEW 4: 分类结果 ================= -->
+        <section class="view" id="view-classification">
+          <div class="page-head">
+            <div>
+              <div class="page-title-row">
+                <h1 class="page-title">分类结果分析</h1>
+              </div>
+              <p class="page-subtitle">解析器 <span class="mono" id="clsIpSubtitle"></span> · 阈值调整为模拟推算，不会重新训练模型或修改原始明细。</p>
+            </div>
+            <div class="page-actions">
+              <div class="segmented" id="clsMetricToggle">
+                <button class="seg-btn active" data-metric="domains" type="button">按域名数</button>
+                <button class="seg-btn" data-metric="hits" type="button">按命中次数</button>
+              </div>
+              <button class="toggle-pill" id="clsIncludeUnclassBtn" type="button">显示未分类</button>
+            </div>
+          </div>
+
+          <!-- Classification summary -->
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <div class="kpi-body">
+                <div class="kpi-label">分类覆盖率（含基础设施）</div>
+                <div class="kpi-value num" id="clsKpiCoverage">45.2%</div>
+                <div class="kpi-sub num" id="clsKpiCoverageSub">4,229 / 9,360 命中域名</div>
+              </div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-body">
+                <div class="kpi-label">当前置信度阈值</div>
+                <div class="kpi-value mono" id="clsKpiThreshold">0.30</div>
+                <div class="kpi-sub" id="clsKpiStrategy">较低阈值</div>
+              </div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-body">
+                <div class="kpi-label">基础设施域名数</div>
+                <div class="kpi-value num" id="clsKpiInfra">11</div>
+                <div class="kpi-sub">单独计数，不归入业务类</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid-cls">
+            <!-- Left 12-Class Bars -->
+            <div class="card">
+              <div class="card-header">
+                <div class="card-title">业务类别分布</div>
+                <span class="card-sub" id="clsChartHint">按域名数统计 · 点击类别查看明细</span>
+              </div>
+              <div class="chart-labels"><span>业务类别</span><span id="clsScale"></span><span id="clsUnits"></span></div>
+              <div class="bar-list" id="clsBarsList"></div>
+              <p class="fig-note" id="classNote"></p>
+            </div>
+
+            <!-- Right 3-Tier Strategy & Density -->
+            <div style="display:flex;flex-direction:column;gap:16px">
+              <div class="card">
+                <div class="card-header" style="margin-bottom:14px">
+                  <div class="card-title">分类阈值模拟</div>
+                </div>
+                <div class="slider-head">
+                  <span style="font-size:13px;color:var(--text-secondary)">集成模型置信度阈值</span>
+                  <span class="threshold-pill" id="clsSliderValue">0.30</span>
+                </div>
+                <input class="cape-slider" id="clsThresholdSlider" aria-label="模拟置信度阈值" type="range" min="0.15" max="0.85" step="0.01" value="0.30" />
+                <div class="slider-ticks">
+                  <span>0.15</span><span>0.50</span><span>0.85</span>
+                </div>
+                <div style="display:flex;gap:6px;margin-top:11px">
+                  <button class="btn btn-secondary btn-sm cls-preset-btn" data-th="0.20" type="button" style="flex:1">较低 0.20</button>
+                  <button class="btn btn-secondary btn-sm cls-preset-btn" data-th="0.30" type="button" style="flex:1">默认 0.30</button>
+                  <button class="btn btn-secondary btn-sm cls-preset-btn" data-th="0.60" type="button" style="flex:1">较高 0.60</button>
+                </div>
+
+                <div class="tier-list">
+                  <div class="tier-row">
+                    <div class="tier-left">
+                      <span class="tier-badge l1">L1</span>
+                      <div>
+                        <div class="tier-name">L1 基础设施识别</div>
+                        <div class="tier-desc">过滤 CDN / 广告 / 跟踪域名</div>
+                      </div>
+                    </div>
+                    <span class="tier-count" id="tierL1Count">11 条</span>
+                  </div>
+                  <div class="tier-row">
+                    <div class="tier-left">
+                      <span class="tier-badge l2">L2</span>
+                      <div>
+                        <div class="tier-name">L2 ML 集成模型 (RF+SVC)</div>
+                        <div class="tier-desc">14 万 DMOZ + 中文训练集</div>
+                      </div>
+                    </div>
+                    <span class="tier-count" id="tierL2Count">3,618 条</span>
+                  </div>
+                  <div class="tier-row">
+                    <div class="tier-left">
+                      <span class="tier-badge l3">L3</span>
+                      <div>
+                        <div class="tier-name">L3 词根规则兜底</div>
+                        <div class="tier-desc">自动挖掘字串词根与后缀</div>
+                      </div>
+                    </div>
+                    <span class="tier-count" id="tierL3Count">600 条</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="card">
+                <div class="card-header" style="margin-bottom:12px">
+                  <div class="card-title">业务命中次数</div>
+                  <span class="card-sub">前四类 · 次</span>
+                </div>
+                <div class="density-list" id="clsDensityList"></div>
+                <div class="callout-box">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--cyan)" stroke-width="2" style="flex-shrink:0;margin-top:2px"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+                  <span id="clsDensityNote"></span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= VIEW 5: 域名明细分析 ================= -->
+        <section class="view" id="view-domains">
+          <div class="page-head">
+            <div>
+              <div class="page-title-row">
+                <h1 class="page-title">域名明细分析</h1>
+              </div>
+              <p class="page-subtitle">解析器 <span class="mono" id="domIpSubtitle"></span> · 明细仅含样例记录，逐日轨迹与候选概率缺失时由原型模拟补全。</p>
+            </div>
+          </div>
+
+          <!-- Filter Bar -->
+          <div class="card filter-bar">
+            <div class="filter-controls">
+              <div class="search-box">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                <input class="input" id="domSearchInput" aria-label="检索域名或类别" type="text" placeholder="搜索域名 (如 gamepass.com)" />
+              </div>
+              <select class="select" id="domCatSelect" aria-label="按类别筛选"></select>
+              <select class="select" id="domSourceSelect" aria-label="按分类来源筛选">
+                <option value="all">分类来源：全部</option>
+                <option value="ML集成">分类来源：ML集成</option>
+                <option value="规则兜底">分类来源：规则兜底</option>
+                <option value="L1基础设施">分类来源：L1基础设施</option>
+              </select>
+              <select class="select" id="domSortSelect" aria-label="排序方式">
+                <option value="hits_desc">排序：命中次数降序</option>
+                <option value="conf_desc">排序：置信度降序</option>
+                <option value="days_desc">排序：命中天数降序</option>
+                <option value="domain_asc">排序：域名字母顺序</option>
+              </select>
+            </div>
+            <button class="btn btn-secondary" id="btnExportCsv" type="button">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              <span>导出 CSV</span>
+            </button>
+          </div>
+
+          <div class="grid-dom">
+            <!-- Left Domain Table -->
+            <div class="card">
+              <div class="card-header">
+                <div class="card-title" id="domTableCount">命中域名明细（共 9,360 条）</div>
+                <span class="card-sub" id="domFilteredHint">选择域名查看轨迹</span>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>域名</th>
+                      <th>功能类别</th>
+                      <th>命中次数</th>
+                      <th>命中天数</th>
+                      <th>分类来源</th>
+                      <th>置信度</th>
+                    </tr>
+                  </thead>
+                  <tbody id="domTableBody"></tbody>
+                </table>
+              </div>
+              <div class="pagination">
+                <span class="card-sub" id="domPageInfo">显示第 1–10 条</span>
+                <div class="page-nums" id="domPageBtns"></div>
+              </div>
+            </div>
+
+            <!-- Right Inspector -->
+            <div class="card" style="align-self:start">
+              <div class="card-header" style="margin-bottom:10px">
+                <div class="card-title" style="word-break:break-all">
+                  <span>域名详情 ·</span>
+                  <span class="mono" style="color:var(--cyan)" id="inspDomain">gamepass.com</span>
+                </div>
+              </div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px" id="inspTags"></div>
+
+              <div style="font-size:13px;color:var(--text-secondary);margin-bottom:8px;display:flex;justify-content:space-between">
+                <span id="dailyLabel">逐日命中</span>
+                <span class="mono" style="color:var(--text-muted);font-size:12px" id="inspDailySummary">峰值 5 次/日</span>
+              </div>
+              <div class="chart-box" id="inspBarBox">
+                <svg id="inspBarSvg" viewBox="0 0 340 124" style="width:100%;height:124px;display:block"></svg>
+                <div class="svg-tooltip" id="inspTooltip"></div>
+              </div>
+
+              <div class="inspector-meta" id="inspMeta"></div>
+
+              <div style="font-size:13px;font-weight:600;color:var(--text-primary)" id="top3Label">候选类别概率</div>
+              <div class="prob-list" id="inspProbList"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= VIEW 6: 数据管理 ================= -->
+        <section class="view" id="view-data">
+          <div class="page-head">
+            <div>
+              <div class="page-title-row">
+                <h1 class="page-title">数据管理</h1>
+              </div>
+              <p class="page-subtitle">本地演示目录。所列文件、模型与校准状态均为示例，登记操作仅在当前页面生效。</p>
+            </div>
+            <div class="page-actions">
+              <button class="btn btn-primary btn-sm" id="btnUploadDataset" type="button">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                <span>登记本地数据集</span>
+              </button>
+              <button class="btn btn-secondary btn-sm" id="btnVerifyIntegrity" type="button">校验完整性</button>
+            </div>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <div class="kpi-body">
+                <div class="kpi-label">候选域名库</div>
+                <div class="kpi-value num">20,000+</div>
+                <span class="kpi-pill">Web + App 双源增强</span>
+              </div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-body">
+                <div class="kpi-label">开放解析器池</div>
+                <div class="kpi-value num">20,316</div>
+                <span class="kpi-pill">三层过滤验证通过</span>
+              </div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-body">
+                <div class="kpi-label">探测数据包 (.bin)</div>
+                <div class="kpi-value num">4,000</div>
+                <span class="kpi-pill">两轮 10 天探测覆盖</span>
+              </div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-body">
+                <div class="kpi-label">分类器模型版本</div>
+                <div class="kpi-value mono">v2.3</div>
+                <span class="kpi-pill mono">func_classifier.joblib</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tabbed Asset Table -->
+          <div class="card" style="margin-bottom:16px">
+            <div class="tabs-bar" id="dataAssetTabs">
+              <button class="tab-btn active" data-tab="all" type="button">全部资产</button>
+              <button class="tab-btn" data-tab="domains" type="button">候选域名列表</button>
+              <button class="tab-btn" data-tab="probes" type="button">探测原始数据 (.bin)</button>
+              <button class="tab-btn" data-tab="models" type="button">分类模型与训练集</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>文件名</th>
+                    <th>描述</th>
+                    <th>规模 / 大小</th>
+                    <th>状态</th>
+                    <th>更新时间</th>
+                    <th style="text-align:right">操作</th>
+                  </tr>
+                </thead>
+                <tbody id="dataAssetsBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Compliance + Unbound Ground Truth -->
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-header" style="margin-bottom:14px">
+                <div class="card-title">研究约束</div>
+                <span class="status-badge status-running"><span class="dot"></span>配置示例</span>
+              </div>
+              <div class="check-list">
+                <div class="check-item">
+                  <span class="check-icon"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg></span>
+                  <span>探测速率限制 <strong class="mono" style="color:#17365D">≤ 1 q/s/解析器</strong>（示例）</span>
+                </div>
+                <div class="check-item">
+                  <span class="check-icon"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg></span>
+                  <span>仅使用 <strong class="mono" style="color:#17365D">RD=0</strong> 非递归查询</span>
+                </div>
+                <div class="check-item">
+                  <span class="check-icon"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg></span>
+                  <span>网络级聚合输出，不采集任何个人用户数据</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header" style="margin-bottom:10px">
+                <div class="card-title">受控校准实验数据 (Unbound Ground Truth)</div>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text-secondary)" id="calibStatusLine">
+                <span style="width:8px;height:8px;border-radius:50%;background:var(--amber);display:inline-block"></span>
+                <span>待接入受控 WiFi 日志对比基准</span>
+              </div>
+              <div class="calib-progress">
+                <div class="calib-fill" id="calibProgressFill" style="width:36%"></div>
+              </div>
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+                <span class="card-sub" id="calibProgressText">Unbound 实验节点就绪 (36%) · 等待真实访问日志对齐</span>
+                <button class="btn btn-secondary btn-sm" id="btnConfigCalib" type="button">配置校准任务</button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <!-- Bottom Footer -->
+      <footer class="footer">
+        <span>CAPE · Cache-based Access Profiling Engine</span>
+        <span>缓存命中不等同于访问次数。样例与模拟结果仅供研究原型演示。</span>
+      </footer>
+    </div>
+  </div>
+
+  <!-- Detail Modal -->
+  <div class="modal-backdrop" id="modalBackdrop" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="modal-head">
+        <div class="card-title" id="modalTitle">资产预览</div>
+        <button class="modal-close" id="modalCloseBtn" aria-label="关闭">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div id="modalBody"></div>
+    </div>
+  </div>
+
+  <!-- Toast Stack -->
+  <div class="toast-stack" role="status" aria-live="polite" id="toastStack"></div>
+
+  <script src="./cape-samples.js"></script>
+  <script>
+    (() => {
+      "use strict";
+
+      /* ============================================================
+         1. CATEGORY METADATA & COLOR SYSTEM
+      ============================================================ */
+      const CAT_META = {
+        "科技工具": { color: "#32658C", baseConf: 0.78 },
+        "机构":     { color: "#087E78", baseConf: 0.92 },
+        "企业":     { color: "#567a9c", baseConf: 0.74 },
+        "电商":     { color: "#9b601e", baseConf: 0.68 },
+        "健康":     { color: "#137765", baseConf: 0.71 },
+        "娱乐":     { color: "#864f60", baseConf: 0.61 },
+        "体育":     { color: "#387668", baseConf: 0.66 },
+        "金融":     { color: "#80562e", baseConf: 0.85 },
+        "视频":     { color: "#756397", baseConf: 0.64 },
+        "游戏":     { color: "#524d81", baseConf: 0.81 },
+        "新闻":     { color: "#2e7190", baseConf: 0.69 },
+        "社交":     { color: "#984d3c", baseConf: 0.58 },
+        "基础设施": { color: "#526171", baseConf: 0.97 },
+        "未分类":   { color: "#475569", baseConf: 0.22 }
+      };
+
+      const FUNC_12 = ["科技工具","机构","企业","电商","健康","娱乐","体育","金融","视频","游戏","新闻","社交"];
+
+      const PIPELINE_STEPS = [
+        {num:"01",title:"样本来源",desc:"预置样本为前端演示数据，网络类型是情景标签。自定义地址在离线模式下使用模拟数据。",tags:["解析器级汇总","未提供采集日期"]},
+        {num:"02",title:"缓存观测",desc:"命中率以查询次数为分母，分子为缓存命中次数。同一域名可多次命中。",tags:["次数","百分比"]},
+        {num:"03",title:"域名去重",desc:"域名数按不同域名统计，不能替代访问次数或用户人数。高频表仅显示明细中的部分样例。",tags:["域名","样本明细"]},
+        {num:"04",title:"业务分类",desc:"12 类业务与基础设施、未分类分别统计。分类页的阈值调整仅作敏感性演示。",tags:["RF + SVC","词根规则"]},
+        {num:"05",title:"结果解读",desc:"类别占比描述域名构成，不代表用户行为或流量占比。不同分母下的百分比不能直接比较。",tags:["群体层面","不识别个人"]}
+      ];
+
+      /* Helper to generate deterministic 11-day hit array summing to total hits */
+      function makeDailyHits(totalHits, days, seedStr) {
+        let h = 2166136261;
+        for (let i = 0; i < seedStr.length; i++) {
+          h ^= seedStr.charCodeAt(i);
+          h = Math.imul(h, 16777619);
+        }
+        const rand = () => {
+          h ^= h << 13; h ^= h >>> 17; h ^= h << 5;
+          return ((h >>> 0) % 1000) / 1000;
+        };
+        const arr = new Array(11).fill(0);
+        const activeIndices = [];
+        for (let i = 0; i < 11; i++) activeIndices.push(i);
+        // Keep `days` active slots
+        const activeCount = Math.max(1, Math.min(11, days));
+        while (activeIndices.length > activeCount) {
+          const idx = Math.floor(rand() * activeIndices.length);
+          activeIndices.splice(idx, 1);
+        }
+        const base = Math.floor(totalHits / activeCount);
+        let rem = totalHits - base * activeCount;
+        activeIndices.forEach(i => { arr[i] = base; });
+        for (let k = 0; k < activeIndices.length && rem > 0; k++) {
+          arr[activeIndices[k]] += 1;
+          rem--;
+        }
+        // Slight realistic jitter keeping exact sum
+        for (let step = 0; step < 6; step++) {
+          const a = activeIndices[Math.floor(rand() * activeIndices.length)];
+          const b = activeIndices[Math.floor(rand() * activeIndices.length)];
+          if (a !== b && arr[a] > 1) {
+            arr[a] -= 1;
+            arr[b] += 1;
+          }
+        }
+        return arr;
+      }
+
+      function buildTop3(category, conf) {
+        const p1 = +(conf * 100).toFixed(1);
+        const pool = FUNC_12.filter(c => c !== category);
+        let idx = (category.charCodeAt(0) + Math.round(conf * 100)) % pool.length;
+        const c2 = pool[idx];
+        const c3 = pool[(idx + 3) % pool.length];
+        const rem = Math.max(1.5, 100 - p1);
+        const p2 = +(rem * 0.62).toFixed(1);
+        const p3 = +(rem * 0.24).toFixed(1);
+        return [
+          { category, prob: p1 },
+          { category: c2, prob: p2 },
+          { category: c3, prob: p3 }
+        ];
+      }
+
+      function enrichDomain(d, ip) {
+        const conf = d.conf != null ? d.conf : (CAT_META[d.category]?.baseConf || 0.72);
+        const source = d.source || (d.category === "基础设施" ? "L1基础设施" : d.domain.endsWith(".edu") || d.domain.endsWith(".edu.cn") || d.domain.endsWith(".gov.cn") ? "规则兜底" : "ML集成");
+        const roots = d.roots || d.domain.split(".").filter(Boolean).slice(0, 2);
+        return {
+          domain: d.domain,
+          category: d.category,
+          hits: d.hits,
+          days: d.days,
+          source,
+          conf,
+          roots,
+          dailyProvided:!!d.daily, top3Provided:!!d.top3,
+          daily: d.daily || makeDailyHits(d.hits, d.days, ip + ":" + d.domain),
+          top3: d.top3 || buildTop3(d.category, conf)
+        };
+      }
+
+      const PRESETS = Object.fromEntries(Object.entries(window.CAPE_SAMPLES).map(([ip,sample],i)=>{
+        const tag=["综合","高校科研","企业办公","商业宽带"][i];
+        return [ip,{...sample,tag,archetype:tag+"样本"}];
+      }));
+
+      /* Deterministic synthetic generator for any custom IPv4 */
+      function generateSyntheticProfile(ip) {
+        const parts = ip.split(".").map(Number);
+        let seed = (parts[0] * 16777216 + parts[1] * 65536 + parts[2] * 256 + parts[3]) >>> 0;
+        const rand = () => {
+          seed = (seed * 1664525 + 1013904223) >>> 0;
+          return seed / 4294967296;
+        };
+        const hitDomains = Math.floor(6200 + rand() * 5600);
+        const totalProbes = Math.floor(420000 + rand() * 210000);
+        const hitRate = +(84.5 + rand() * 11.2).toFixed(2);
+        const totalHits = Math.round(totalProbes * hitRate / 100);
+
+        const rawWeights = FUNC_12.map((cat, idx) => ({
+          category: cat,
+          w: (idx < 5 ? 1.8 : 0.7) + rand() * 3.8
+        }));
+        const unclassRatio = +(18 + rand() * 28).toFixed(1);
+        const infraRatio = 0.2;
+        const remainRatio = 100 - unclassRatio - infraRatio;
+        const sumW = rawWeights.reduce((s, r) => s + r.w, 0);
+
+        const composition = rawWeights.map(r => {
+          const ratio = +((r.w / sumW) * remainRatio).toFixed(1);
+          const domains = Math.max(12, Math.round(hitDomains * ratio / 100));
+          const hits = Math.round(domains * (28 + rand() * 16));
+          return { category: r.category, domains, hits, ratio };
+        });
+        composition.push({ category: "未分类", domains: Math.round(hitDomains * unclassRatio / 100), hits: Math.round(hitDomains * unclassRatio / 100 * 30), ratio: unclassRatio });
+        composition.push({ category: "基础设施", domains: Math.max(8, Math.round(hitDomains * infraRatio / 100)), hits: Math.round(hitDomains * infraRatio / 100 * 32), ratio: infraRatio });
+        composition.sort((a, b) => b.domains - a.domains);
+
+        const samplePool = [
+          { domain: "github.com", category: "科技工具" },
+          { domain: "aliyun.com", category: "科技工具" },
+          { domain: "bilibili.com", category: "视频" },
+          { domain: "taobao.com", category: "电商" },
+          { domain: "jd.com", category: "电商" },
+          { domain: "ieee.org", category: "机构" },
+          { domain: "feishu.cn", category: "企业" },
+          { domain: "eastmoney.com", category: "金融" },
+          { domain: "qq.com", category: "社交" },
+          { domain: "hupu.com", category: "体育" },
+          { domain: "dxy.cn", category: "健康" },
+          { domain: "thepaper.cn", category: "新闻" },
+          { domain: "mihoyo.com", category: "游戏" },
+          { domain: "douban.com", category: "娱乐" },
+          { domain: "akadns.net", category: "基础设施" }
+        ];
+        const top_domains = samplePool.map((item, idx) => ({
+          domain: item.domain,
+          category: item.category,
+          hits: Math.max(22, 48 - Math.floor(idx * 1.5 + rand() * 4)),
+          days: Math.max(7, 11 - Math.floor(rand() * 3))
+        })).sort((a, b) => b.hits - a.hits);
+
+        const funcSorted = composition.filter(c => c.category !== "未分类" && c.category !== "基础设施").sort((a, b) => b.domains - a.domains);
+        return {
+          ip,
+          tag: "演示推导样本",
+          archetype: "自定义解析器 · 演示推导",
+          probeNote: "确定性模板模拟生成",
+          metrics: { total_probes: totalProbes, total_hits: totalHits, hit_rate: hitRate, hit_domains: hitDomains },
+          composition,
+          top_domains,
+          insights: [
+            { title: `${funcSorted[0].category}与${funcSorted[1].category}构成主访问轴`, desc: `该解析器中 ${funcSorted[0].category} (${funcSorted[0].ratio}%) 与 ${funcSorted[1].category} (${funcSorted[1].ratio}%) 排名前二，体现出显著的网络群体偏好。` },
+            { title: `整体缓存命中率 ${hitRate}%`, desc: `累计记录 ${totalHits.toLocaleString()} 次 RD=0 缓存命中，覆盖 ${hitDomains.toLocaleString()} 个独立域名，缓存留存稳定。` },
+            { title: "支持一键接入真实 FastAPI 管线", desc: "点击顶部状态胶囊连接本地 http://127.0.0.1:8000/api/portrait 后，将直接拉取真实 .bin 二进制解析结果。" }
+          ]
+        };
+      }
+
+      /* ============================================================
+         3. TASKS & DATA ASSETS INITIAL STATE
+      ============================================================ */
+      const INITIAL_TASKS = [
+        { id: "TASK-2026-036", name: "第二轮华南电信解析器10日连续探测", target: "121.101.135.1", list: "Web+App (20,981)", rate: "0.8 q/s", days: 10, progress: 84, status: "running" },
+        { id: "TASK-2026-035", name: "CERNET 高校科研节点缓存画像对照", target: "202.112.14.151", list: "web_cn_full.csv", rate: "0.6 q/s", days: 10, progress: 100, status: "done" },
+        { id: "TASK-2026-034", name: "企业办公专线解析器抽样监测", target: "114.114.114.114", list: "Web+App (20,981)", rate: "0.9 q/s", days: 7, progress: 62, status: "running" },
+        { id: "TASK-2026-033", name: "商业宽带晚高峰视频/社交热度窗口", target: "223.5.5.5", list: "app_cn_full.csv", rate: "1.0 q/s", days: 7, progress: 45, status: "running" },
+        { id: "TASK-2026-032", name: "第二轮 2,000 台解析器全量归档", target: "round2_2000_pool", list: "Web+App (20,981)", rate: "0.8 q/s", days: 10, progress: 100, status: "done" },
+        { id: "TASK-2026-031", name: "Unbound 受控实验室 Ground Truth 校准", target: "10.0.42.10 (Lab)", list: "web_cn_full.csv", rate: "0.5 q/s", days: 3, progress: 35, status: "pending" },
+        { id: "TASK-2026-030", name: "开放解析器三层过滤 TTL 阶梯复验", target: "20,316 解析器池", list: "canary_120.csv", rate: "0.4 q/s", days: 3, progress: 100, status: "done" },
+        { id: "TASK-2026-029", name: "8,501 中文移动应用域名可达性复检", target: "国内多地基准节点", list: "app_cn_full.csv", rate: "0.5 q/s", days: 3, progress: 78, status: "pending" }
+      ];
+
+      const INITIAL_ASSETS = [
+        {
+          name: "web_cn_full.csv",
+          group: "domains",
+          desc: "中文网站候选域名",
+          size: "12,480 条",
+          status: "已校验",
+          statusCls: "status-running",
+          updated: "2026-11-28",
+          actions: ["预览", "下载样例"],
+          preview: "domain,category,http_status,cn_dns_ok,source\njingdong.com,电商,200,true,top_cn\nbilibili.com,视频,200,true,top_cn\ncnki.net,机构,200,true,edu_seed\nfeishu.cn,企业,200,true,saas_cn\neastmoney.com,金融,200,true,fin_cn"
+        },
+        {
+          name: "app_cn_full.csv",
+          group: "domains",
+          desc: "移动应用后端域名",
+          size: "8,501 条",
+          status: "已校验",
+          statusCls: "status-running",
+          updated: "2026-11-28",
+          actions: ["预览", "下载样例"],
+          preview: "domain,app_name,category,ad_filtered,verified\napi.bilibili.com,哔哩哔哩,视频,true,true\nm.taobao.com,手机淘宝,电商,true,true\nwx.qq.com,微信,社交,true,true\nmihoyo.com,米哈游,游戏,true,true\ndingtalk.com,钉钉,企业,true,true"
+        },
+        {
+          name: "round2_2000_resolvers.bin",
+          group: "probes",
+          desc: "第二轮 2000 台探测归档",
+          size: "534,225 探针/台",
+          status: "已入库",
+          statusCls: "status-running",
+          updated: "2026-11-25",
+          actions: ["分析", "详情"],
+          preview: "Format: CAPE Compact Binary v2 (.bin)\nResolvers: 2,000 verified open resolvers\nWindow: 2026-11-15 ~ 2026-11-25 (10 days)\nProbe Rate Limit: <= 1.0 q/s/resolver (RD=0)\nSample Entry [121.101.135.1]: probes=534225, hits=503024, hit_rate=94.16%, domains=9360"
+        },
+        {
+          name: "round1_2000_resolvers.bin",
+          group: "probes",
+          desc: "第一轮 2000 台探测归档",
+          size: "498,120 探针/台",
+          status: "已入库",
+          statusCls: "status-running",
+          updated: "2026-11-12",
+          actions: ["分析", "详情"],
+          preview: "Format: CAPE Compact Binary v2 (.bin)\nResolvers: 2,000 verified open resolvers\nWindow: 2026-11-01 ~ 2026-11-11 (10 days)\nChecksum (SHA-256): 8a4f9d2e...c104b9f2 (Verified)"
+        },
+        {
+          name: "dmoz_cn_merged_140k.csv",
+          group: "models",
+          desc: "DMOZ+中文合并训练集",
+          size: "140,218 条",
+          status: "已训练",
+          statusCls: "status-done",
+          updated: "2026-11-22",
+          actions: ["预览", "详情"],
+          preview: "Total Samples: 140,218 labeled domains across 12 functional classes\nSplit: 80% Train / 20% Stratified Test\nFeatures: Char n-gram TF-IDF (2-5) + TLD/SLD lexical + Chinese root dictionary\nLabel Balance: Top class 18.4%, Min class 3.1%"
+        },
+        {
+          name: "func_classifier.joblib",
+          group: "models",
+          desc: "12 类 RF+SVC 集成模型",
+          size: "42.6 MB",
+          status: "运行中",
+          statusCls: "status-running",
+          updated: "2026-11-29",
+          actions: ["评测报告"],
+          preview: "Model Pipeline: Soft-Voting Ensemble (RandomForest + Calibrated LinearSVC)\nVersion: v2.3 (Threshold default = 0.30)\n演示配置，未提供可复核的评测报告。"
+        }
+      ];
+
+      /* ============================================================
+         4. APPLICATION STATE
+      ============================================================ */
+      const state = {
+        currentIp: "121.101.135.1",
+        profile: null,
+        apiLive: false,
+        apiBase: "http://127.0.0.1:8000",
+        // Workbench
+        wbHideUnclassified: true,
+        wbPipeIndex: 0,
+        // Tasks
+        tasks: INITIAL_TASKS.map(t => ({ ...t })),
+        taskTotalBaseOffset: 28, // 28 historical + 8 visible = 36 total
+        taskFilter: "all",
+        taskSearch: "",
+        newTaskDays: 10,
+        // Overview
+        trendRange: 7,
+        // Classification
+        clsMetric: "domains",
+        clsIncludeUnclass: false,
+        clsThreshold: 0.30,
+        // Domains
+        domSearch: "",
+        domCategory: "all",
+        domSource: "all",
+        domSort: "hits_desc",
+        domPage: 1,
+        domPageSize: 9,
+        selectedDomain: "gamepass.com",
+        // Data Management
+        dataTab: "all",
+        assets: INITIAL_ASSETS.map(a => ({ ...a })),
+        calibPercent: 36,
+        calibConfigured: false
+      };
+
+      const VIEW_TITLES = {
+        workbench: "工作台",
+        tasks: "测量任务",
+        overview: "画像总览",
+        classification: "分类结果",
+        domains: "域名明细分析",
+        data: "数据管理"
+      };
+
+      /* ============================================================
+         5. UTILITIES
+      ============================================================ */
+      const $ = (id) => document.getElementById(id);
+      const escapeHtml = (str) => String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+
+      function isValidIPv4(ip) {
+        const parts = ip.trim().split(".");
+        if (parts.length !== 4) return false;
+        return parts.every(p => /^\d+$/.test(p) && Number(p) >= 0 && Number(p) <= 255 && String(Number(p)) === p);
+      }
+
+      function fmtNum(n) {
+        return Number(n || 0).toLocaleString("en-US");
+      }
+
+      function showToast(message, type = "info") {
+        const stack = $("toastStack");
+        const el = document.createElement("div");
+        el.className = `toast ${type}`;
+        const iconColor = type === "success" ? "var(--emerald)" : type === "error" ? "var(--rose)" : "var(--indigo-bright)";
+        const iconPath = type === "success"
+          ? `<polyline points="20 6 9 17 4 12"/>`
+          : type === "error"
+          ? `<circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/>`
+          : `<circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/>`;
+        el.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="${iconColor}" stroke-width="2.2" style="flex-shrink:0">${iconPath}</svg><span>${escapeHtml(message)}</span>`;
+        stack.appendChild(el);
+        setTimeout(() => el.remove(), 3200);
+      }
+
+
+      function normalizeProfile(raw, isFromApi = false) {
+        const ip = raw.ip || state.currentIp;
+        const enrichedDomains = (raw.top_domains || []).map(d => enrichDomain(d, ip));
+        const comp = (raw.composition || []).map(c => ({ ...c }));
+
+        const business=comp.filter(c=>FUNC_12.includes(c.category));
+        const n=business.reduce((n,c)=>n+c.domains,0);
+        const infra=comp.find(c=>c.category==="基础设施");
+        const insights=[
+          {title:"样本来源",desc:(isFromApi?"本地接口返回的聚合记录":PRESETS[ip]?"控制台内置演示样本":"按 IP 生成的模拟样本")+"。高频表仅展示其中的部分域名。"},
+          {title:"分类范围",desc:`业务域名合计 ${fmtNum(n)} 个，不含未分类及基础设施。分类结果页统计覆盖率时另计基础设施${infra?" "+fmtNum(infra.domains)+" 个":""}。`},
+          {title:"解释限制",desc:"同一域名可以重复命中。样本的域名构成不等同于流量份额，不能据此还原个体行为。"}
+        ];
+        return {
+          ip,
+          tag: isFromApi ? "后端实时返回" : (raw.tag || "演示样本"),
+          archetype: isFromApi ? "FastAPI 实时解析器画像" : (raw.archetype || "开放解析器样本"),
+          probeNote: raw.probeNote || "RD=0 非递归缓存探测",
+          metrics: { ...raw.metrics },
+          composition: comp,
+          top_domains: enrichedDomains,
+          insights
+        };
+      }
+
+      /* ============================================================
+         6. LIVE API & PROFILE LOADING
+      ============================================================ */
+      async function fetchPortraitFromApi(ip) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 3200);
+        try {
+          const res = await fetch(`${state.apiBase}/api/portrait?ip=${encodeURIComponent(ip)}`, {
+            signal: controller.signal
+          });
+          clearTimeout(timer);
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const data = await res.json();
+          if (!data || !data.metrics || !Array.isArray(data.composition)) {
+            throw new Error("响应结构不符合 api.md 契约");
+          }
+          return normalizeProfile(data, true);
+        } catch (err) {
+          clearTimeout(timer);
+          throw err;
+        }
+      }
+
+      async function loadResolver(ip, { silent = false } = {}) {
+        const cleanIp = ip.trim();
+        const inputEl = $("ipQueryInput");
+        if (!isValidIPv4(cleanIp)) {
+          inputEl.classList.add("error");
+          showToast("请输入合法的 IPv4 地址，例如 121.101.135.1", "error");
+          return;
+        }
+        inputEl.classList.remove("error");
+        inputEl.value = cleanIp;
+        state.currentIp = cleanIp;
+
+        if (state.apiLive) {
+          try {
+            const liveProfile = await fetchPortraitFromApi(cleanIp);
+            state.profile = liveProfile;
+            if (!silent) showToast(`已从 FastAPI 加载 ${cleanIp} 实时画像`, "success");
+          } catch (err) {
+            const fallback = PRESETS[cleanIp] ? normalizeProfile(PRESETS[cleanIp]) : normalizeProfile(generateSyntheticProfile(cleanIp));
+            state.profile = fallback;
+            state.apiLive = false;
+            $("apiToggleBtn").classList.remove("live");
+            showToast(`后端获取失败 (${err.message})，已切换到本地演示数据`, "error");
+          }
+        } else {
+          const base = PRESETS[cleanIp] ? PRESETS[cleanIp] : generateSyntheticProfile(cleanIp);
+          state.profile = normalizeProfile(base);
+          if (!silent) {
+            showToast(`已载入 ${cleanIp} 的样本（${state.profile.tag}）`, "success");
+          }
+        }
+
+        // Keep selected domain valid for new profile
+        state.selectedDomain = state.profile.top_domains[0]?.domain || "";
+        state.domPage = 1;
+        $("topbarIpText").textContent = state.currentIp;
+        syncViewAddress();
+        syncOverviewIpSelect();
+        renderAllProfileViews();
+      }
+
+      async function toggleApiConnection() {
+        const pill = $("apiToggleBtn");
+        const label = $("apiStatusText");
+        if (state.apiLive) {
+          state.apiLive = false;
+          pill.classList.remove("live");
+          label.textContent = "来源：内置演示样本";
+          showToast("已切换回本地演示模式", "info");
+          loadResolver(state.currentIp, { silent: true });
+          return;
+        }
+
+        label.textContent = "正在探测 127.0.0.1:8000...";
+        try {
+          const liveProfile = await fetchPortraitFromApi(state.currentIp);
+          state.apiLive = true;
+          pill.classList.add("live");
+          label.textContent = "已连接后端 · 127.0.0.1:8000";
+          state.profile = liveProfile;
+          state.selectedDomain = state.profile.top_domains[0]?.domain || "";
+          renderAllProfileViews();
+          showToast("成功连接本地 FastAPI 后端 (/api/portrait)", "success");
+        } catch (err) {
+          state.apiLive = false;
+          pill.classList.remove("live");
+          label.textContent = "来源：内置演示样本";
+          showToast("未检测到本地 FastAPI（127.0.0.1:8000），继续使用本地示例数据", "info");
+        }
+      }
+
+      /* ============================================================
+         7. NAVIGATION & VIEW SWITCHING
+      ============================================================ */
+      function syncViewAddress(){
+        const active=document.querySelector(".view.active");
+        if (!active) return;
+        const u=new URL(location.href);
+        u.searchParams.set("ip",state.currentIp);
+        u.searchParams.set("view",active.id.slice(5));
+        try { history.replaceState(null,"",u.href); }catch{}
+      }
+      function switchView(viewId) {
+        if (!VIEW_TITLES[viewId]) return;
+        document.querySelectorAll(".view").forEach(v => v.classList.toggle("active", v.id === `view-${viewId}`));
+        document.querySelectorAll(".nav-item[data-view], .nav-subitem").forEach(btn => {
+          btn.classList.toggle("active", btn.dataset.view === viewId);
+        });
+        // Auto-expand analysis group when selecting a subview
+        if (["overview", "classification", "domains"].includes(viewId)) {
+          $("navGroupAnalysis").classList.remove("collapsed");
+        }
+        $("topbarTitle").textContent = VIEW_TITLES[viewId];
+        syncViewAddress();
+        window.scrollTo(0,0);
+        closeMobileSidebar();
+
+        // Trigger fresh layout render for the active view
+        if (viewId === "workbench") renderWorkbench();
+        if (viewId === "tasks") renderTasks();
+        if (viewId === "overview") renderOverview();
+        if (viewId === "classification") renderClassification();
+        if (viewId === "domains") renderDomainsView();
+        if (viewId === "data") renderDataView();
+      }
+
+      function closeMobileSidebar() {
+        $("sidebar").classList.remove("open");
+        $("sidebarOverlay").classList.remove("open");
+      }
+
+      function renderAllProfileViews() {
+        const selected=state.profile;
+        const sample=!!PRESETS[selected.ip];
+        $("apiStatusText").textContent=state.apiLive?"来源：本地接口":sample?"来源：内置演示样本":"来源：模拟生成";
+        $("reportLink").href="./dashboard.html"+(sample?"?ip="+encodeURIComponent(selected.ip):"");
+        $("reportLink").title=sample?"查看本 IP 的内置样本面板":"数据面板仅收录预置样本";
+        renderPresetChips();
+        renderWorkbench();
+        renderOverview();
+        renderClassification();
+        renderDomainsView();
+      }
+
+      /* ============================================================
+         8. VIEW 1: WORKBENCH RENDERING
+      ============================================================ */
+      function renderPresetChips() {
+        const row = $("presetChipsRow");
+        const presetKeys = Object.keys(PRESETS);
+        let html = `<span class="preset-label">内置样本</span>`;
+        presetKeys.forEach(ip => {
+          const p = PRESETS[ip];
+          const isActive = ip === state.currentIp;
+          html += `
+            <button class="ip-chip ${isActive ? "active" : ""}" type="button" data-preset-ip="${ip}" title="${escapeHtml(p.archetype)}">
+              <span class="chip-dot"></span>
+              <span class="mono">${ip}</span>
+              <span class="chip-tag">${isActive ? "(当前)" : p.tag.replace("示例", "")}</span>
+            </button>
+          `;
+        });
+        row.innerHTML = html;
+      }
+
+      // A common zero baseline and labeled ruler for absolute counts.
+      function scaleAxis(id,peak){
+        const unit = Math.pow(10,Math.floor(Math.log10(peak))-1);
+        const max = Math.max(2,Math.ceil(peak/(2*unit))*2*unit);
+        $(id).innerHTML=[0,max/2,max].map(n=>"<span>"+fmtNum(n)+"</span>").join("");
+        return max;
+      }
+      function renderWorkbench() {
+        const p = state.profile;
+        if (!p) return;
+
+        $("wbArchetypeBadge").textContent = p.archetype;
+        $("wbCompIp").textContent = `(${p.ip})`;
+        $("wbKpiHitsSub").textContent = "未命中 "+fmtNum(p.metrics.total_probes-p.metrics.total_hits)+" 次";
+
+          $("wbKpiProbes").textContent = fmtNum(p.metrics.total_probes);
+          $("wbKpiHits").textContent = fmtNum(p.metrics.total_hits);
+          $("wbKpiRate").textContent = `${p.metrics.hit_rate.toFixed(2)}%`;
+          $("wbKpiDomains").textContent = fmtNum(p.metrics.hit_domains);
+
+        // Toggle pill label
+        const unclassRow = p.composition.find(c => c.category === "未分类");
+        const unclassRatio = unclassRow ? unclassRow.ratio.toFixed(1) : "0.0";
+        const hideBtn = $("wbHideUnclassBtn");
+        hideBtn.classList.toggle("active", state.wbHideUnclassified);
+        $("wbHideUnclassLabel").textContent = state.wbHideUnclassified
+          ? `显示未分类 (${unclassRatio}%)`
+          : `隐藏未分类 (${unclassRatio}%)`;
+
+        // Composition Bars (top 6 or 7)
+        const rows = p.composition
+          .filter(c => c.category !== "基础设施" && (!state.wbHideUnclassified || c.category !== "未分类"))
+          .sort((a,b)=>b.domains-a.domains).slice(0, 6);
+        const maxVal = scaleAxis("wbScale",Math.max(...rows.map(r=>r.domains),1));
+        $("wbCompFoot").textContent = "占比以全部 "+fmtNum(p.metrics.hit_domains)+" 个命中域名为分母";
+        hideBtn.setAttribute("aria-pressed",String(!state.wbHideUnclassified));
+
+        $("wbCompBars").innerHTML = rows.map(r => {
+          const pct = r.domains / maxVal * 100;
+          const isUnclass = r.category === "未分类";
+          return `
+            <button type="button" class="bar-row" data-jump-cat="${escapeHtml(r.category)}" title="点击查看 ${escapeHtml(r.category)} 域名明细">
+              <div class="bar-label">${escapeHtml(r.category)}</div>
+              <div class="bar-track">
+                <div class="bar-fill ${isUnclass ? "muted" : ""}" style="width:${pct.toFixed(3)}%"></div>
+              </div>
+              <div class="bar-val mono">
+                <strong>${fmtNum(r.domains)}</strong><span class="sub">(${(100*r.domains/Math.max(1,p.metrics.hit_domains)).toFixed(1)}%)</span>
+              </div>
+            </button>
+          `;
+        }).join("");
+
+        // Top 6 Domains Table
+        $("wbTopNote").textContent="从 "+p.top_domains.length+" 条样例中取前六项，次数相同按命中天数排序。";
+        const top6 = [...p.top_domains].sort((a,b)=>b.hits-a.hits||b.days-a.days).slice(0, 6);
+        $("wbTopDomainsBody").innerHTML = top6.map(d => {
+          const color = CAT_META[d.category]?.color || "#32658C";
+          return `
+            <tr tabindex="0" class="clickable" data-inspect-domain="${escapeHtml(d.domain)}">
+              <td class="mono" style="color:#17212B">${escapeHtml(d.domain)}</td>
+              <td><span class="cat-badge"><span class="cat-dot" style="background:${color}"></span>${escapeHtml(d.category)}</span></td>
+              <td class="mono" style="text-align:right;color:var(--text-secondary)">${d.hits} 次 / ${d.days} 天</td>
+            </tr>
+          `;
+        }).join("");
+
+        // 5-Step Pipeline Strip
+        renderPipelineStrip();
+      }
+
+      function renderPipelineStrip() {
+        const strip = $("wbPipelineStrip");
+        strip.innerHTML = PIPELINE_STEPS.map((s, idx) => `
+          <button class="pipe-step ${idx === state.wbPipeIndex ? "active" : ""}" data-pipe-idx="${idx}" type="button">
+            <span class="pipe-num">${s.num}</span>
+            <span class="pipe-text">${escapeHtml(s.title)}</span>
+          </button>
+          ${idx < PIPELINE_STEPS.length - 1 ? `<svg class="pipe-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="4" y1="12" x2="20" y2="12"/><polyline points="14 6 20 12 14 18"/></svg>` : ""}
+        `).join("");
+
+        const active = PIPELINE_STEPS[state.wbPipeIndex];
+        $("wbPipelineDetail").innerHTML = `
+          <span><strong style="color:#17365D">阶段 ${active.num} · ${escapeHtml(active.title)}：</strong>${escapeHtml(active.desc)}</span>
+          <div class="pipe-tags">${active.tags.map(t => `<span class="mini-tag">${escapeHtml(t)}</span>`).join("")}</div>
+        `;
+      }
+
+      /* ============================================================
+         9. VIEW 2: MEASUREMENT TASKS RENDERING
+      ============================================================ */
+      function renderTasks() {
+        const total = state.taskTotalBaseOffset + state.tasks.length;
+        const running = state.tasks.filter(t => t.status === "running").length + 2; // 2 background cluster tasks + visible
+        const done = state.tasks.filter(t => t.status === "done").length + 24;
+        const pending = state.tasks.filter(t => t.status === "pending").length + 2;
+        $("taskKpiTotal").textContent = fmtNum(total);
+        $("taskKpiRunning").textContent = fmtNum(running);
+        $("taskKpiDone").textContent = fmtNum(done);
+        $("taskKpiPending").textContent = fmtNum(pending);
+
+        const q = state.taskSearch.trim().toLowerCase();
+        const filtered = state.tasks.filter(t => {
+          const matchStatus = state.taskFilter === "all" || t.status === state.taskFilter;
+          const matchText = !q || t.name.toLowerCase().includes(q) || t.id.toLowerCase().includes(q) || t.target.toLowerCase().includes(q);
+          return matchStatus && matchText;
+        });
+
+        const statusMap = {
+          running: { label: "运行中", cls: "status-running" },
+          done:    { label: "已完成", cls: "status-done" },
+          pending: { label: "待校验", cls: "status-pending" },
+          paused:  { label: "已暂停", cls: "status-paused" }
+        };
+
+        const tbody = $("taskTableBody");
+        if (!filtered.length) {
+          tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:26px">未匹配到符合条件的探测任务</td></tr>`;
+          return;
+        }
+
+        tbody.innerHTML = filtered.map(t => {
+          const st = statusMap[t.status] || statusMap.pending;
+          const canJumpIp = isValidIPv4(t.target);
+          return `
+            <tr>
+              <td>
+                <div style="font-weight:600;color:#17212B">${escapeHtml(t.name)}</div>
+                <div class="mono" style="font-size:12px;color:var(--text-muted);margin-top:2px">${escapeHtml(t.id)} · ${t.days} 天周期</div>
+              </td>
+              <td>
+                <div class="mono" style="font-size:13px;color:#17365D">${escapeHtml(t.target)}</div>
+                <div style="font-size:12px;color:var(--text-muted)">${escapeHtml(t.list)}</div>
+              </td>
+              <td class="mono" style="color:var(--text-secondary)">${escapeHtml(t.rate)}</td>
+              <td style="min-width:110px">
+                <div style="display:flex;align-items:center;gap:8px">
+                  <div class="bar-track" style="flex:1;height:6px">
+                    <div class="bar-fill" style="width:${t.progress}%"></div>
+                  </div>
+                  <span class="mono" style="font-size:12px;color:var(--text-secondary);width:32px">${t.progress}%</span>
+                </div>
+              </td>
+              <td><span class="status-badge ${st.cls}"><span class="dot"></span>${st.label}</span></td>
+              <td style="text-align:right;white-space:nowrap">
+                ${t.status === "running"
+                  ? `<button class="text-link" data-task-toggle="${t.id}" type="button">暂停</button>`
+                  : t.status === "paused"
+                  ? `<button class="text-link" data-task-toggle="${t.id}" type="button">继续</button>`
+                  : canJumpIp
+                  ? `<button class="text-link" data-task-viewip="${t.target}" type="button">查看画像</button>`
+                  : `<button class="text-link" data-task-verify="${t.id}" type="button">校验</button>`
+                }
+              </td>
+            </tr>
+          `;
+        }).join("");
+
+      }
+
+      /* ============================================================
+         10. VIEW 3: PORTRAIT OVERVIEW RENDERING
+      ============================================================ */
+      function syncOverviewIpSelect() {
+        const sel = $("ovIpSelect");
+        const keys = Object.keys(PRESETS);
+        let opts = keys.map(ip => `<option value="${ip}" ${ip === state.currentIp ? "selected" : ""}>${ip} · ${PRESETS[ip].tag}</option>`).join("");
+        if (!PRESETS[state.currentIp]) {
+          opts = `<option value="${state.currentIp}" selected>${state.currentIp} · 当前查询</option>` + opts;
+        }
+        sel.innerHTML = opts;
+      }
+
+      function renderOverview() {
+        const p = state.profile;
+        if (!p) return;
+
+        $("ovIpBadge").textContent = p.ip;
+        const funcRows = p.composition.filter(c => c.category !== "未分类" && c.category !== "基础设施").sort((a,b)=>b.domains-a.domains);
+        const classifiedCount = funcRows.reduce((s, r) => s + r.domains, 0);
+        const coverage = ((classifiedCount / Math.max(1, p.metrics.hit_domains)) * 100).toFixed(1);
+        const dailyAvg = Math.round(p.metrics.total_hits / 11);
+        const topCat = funcRows[0] || { category: "科技工具", ratio: 0 };
+        const unclassified = p.composition.find(r => r.category === "未分类");
+
+        $("ovKpiClassified").textContent = fmtNum(classifiedCount);
+        $("ovKpiClassifiedSub").textContent = `覆盖率 ${coverage}% · 12 类功能体系`;
+        $("ovKpiDaily").textContent = fmtNum(dailyAvg);
+        $("ovKpiTopCat").textContent = topCat.category;
+        $("ovKpiTopCatSub").textContent = `占命中域名 ${topCat.ratio.toFixed(1)}%`;
+        $("ovUnclassified").textContent = unclassified ? fmtNum(unclassified.domains) : "—";
+        $("ovUnclassifiedSub").textContent = unclassified ? "占命中域名 "+unclassified.ratio.toFixed(1)+"%" : "未提供计数";
+        $("donutTotalBadge").textContent = `已分类 ${fmtNum(classifiedCount)}`;
+
+        renderTrendChart();
+        renderDonutChart(funcRows, classifiedCount);
+
+        // Insights
+        $("ovInsightArchetype").textContent = p.tag;
+        $("ovInsightsList").innerHTML = p.insights.map((ins, i) => `
+          <div class="insight-item">
+            <span class="insight-num">0${i + 1}</span>
+            <div>
+              <div class="insight-title">${escapeHtml(ins.title)}</div>
+              <div class="insight-desc">${escapeHtml(ins.desc)}</div>
+            </div>
+          </div>
+        `).join("");
+
+        // Top 8 Domains Table
+        $("ovTopDomainsBody").innerHTML = [...p.top_domains].sort((a,b)=>b.hits-a.hits||b.days-a.days).slice(0, 8).map(d => {
+          const color = CAT_META[d.category]?.color || "#32658C";
+          return `
+            <tr tabindex="0" class="clickable" data-inspect-domain="${escapeHtml(d.domain)}">
+              <td class="mono">${escapeHtml(d.domain)}</td>
+              <td><span class="cat-badge"><span class="cat-dot" style="background:${color}"></span>${escapeHtml(d.category)}</span></td>
+              <td class="mono" style="color:var(--text-secondary)">${d.days} / 11 天</td>
+              <td class="mono" style="text-align:right;font-weight:600">${d.hits} 次</td>
+            </tr>
+          `;
+        }).join("");
+      }
+
+      function renderTrendChart() {
+        const p = state.profile;
+        const n = state.trendRange;
+        const dailyBase = Math.round(p.metrics.total_hits / 11);
+        const seedBase = p.ip.split(".").reduce((a, b) => a + Number(b), 0);
+
+        const points = [];
+        for (let i = 0; i < n; i++) {
+          const wave = Math.sin((i + seedBase * 0.3) * 0.85) * 0.08 + Math.cos(i * 0.45) * 0.05;
+          const val = Math.round(dailyBase * (0.97 + wave));
+          const rate = +(Math.min(98.5, Math.max(76, p.metrics.hit_rate + wave * 26))).toFixed(2);
+          const label = "D"+(i+1);
+          points.push({ label, val, rate });
+        }
+
+        const svg = $("trendChartSvg");
+        const W = Math.min(720,Math.max(300,svg.clientWidth||640)), H = 230;
+        svg.setAttribute("viewBox","0 0 "+W+" "+H);
+        const padL = 48, padR = 20, padT = 18, padB = 32;
+        const plotW = W - padL - padR;
+        const plotH = H - padT - padB;
+        const minV = Math.min(...points.map(d => d.val)) * 0.88;
+        const maxV = Math.max(...points.map(d => d.val)) * 1.07;
+
+        const coords = points.map((pt, i) => {
+          const x = padL + (i / Math.max(1, n - 1)) * plotW;
+          const y = padT + plotH - ((pt.val - minV) / Math.max(1, maxV - minV)) * plotH;
+          return { ...pt, x, y };
+        });
+
+        const linePath = coords.map((c, i) => `${i === 0 ? "M" : "L"}${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(" ");
+
+        let gridHtml = "";
+        for (let g = 0; g <= 4; g++) {
+          const y = padT + (plotH * g) / 4;
+          const v = Math.round(maxV - ((maxV - minV) * g) / 4);
+          gridHtml += `
+            <line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="#ccd7e1" stroke-dasharray="3 4"/>
+            <text x="${padL - 8}" y="${y + 4}" text-anchor="end" fill="#526171" font-size="12" font-family="Consolas,monospace">${(v / 1000).toFixed(1)}k</text>
+          `;
+        }
+
+        const stepLabel = n === 7 ? 1 : (W<460 ? 7 : 5);
+        let xLabels = "";
+        coords.forEach((c, i) => {
+          if (i === n-1 || (i%stepLabel===0 && (n===7 || i < n-3))) {
+            xLabels += `<text x="${c.x}" y="${H - 8}" text-anchor="middle" fill="#526171" font-size="12" font-family="Consolas,monospace">${c.label}</text>`;
+          }
+        });
+
+        const dotsHtml = coords.map((c, i) => `
+          <circle class="trend-pt" cx="${c.x}" cy="${c.y}" r="${n === 7 ? 4.5 : 3}" fill="#ffffff" stroke="#087E78" stroke-width="2"
+            data-idx="${i}" data-label="${c.label}" data-val="${fmtNum(c.val)}" data-rate="${c.rate}" style="cursor:pointer"/>
+        `).join("");
+
+        svg.innerHTML = `
+          ${gridHtml}
+          <path d="${linePath}" fill="none" stroke="#087E78" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+          ${xLabels}
+          ${dotsHtml}
+        `;
+
+        const tip = $("trendTooltip");
+        const box = $("trendChartBox");
+        svg.querySelectorAll(".trend-pt").forEach(pt => {
+          pt.addEventListener("mouseenter", () => {
+            pt.setAttribute("r", "6");
+            pt.setAttribute("fill", "#087E78");
+            const rect = pt.getBoundingClientRect();
+            const bRect = box.getBoundingClientRect();
+            tip.innerHTML = `<div class="mono" style="color:#087E78;font-weight:600">${pt.dataset.label}</div><div>命中：<strong>${pt.dataset.val}</strong> 次</div><div>命中率：${pt.dataset.rate}%</div>`;
+            tip.style.left = `${rect.left - bRect.left + rect.width / 2}px`;
+            tip.style.top = `${rect.top - bRect.top - 8}px`;
+            tip.classList.add("show");
+          });
+          pt.addEventListener("mouseleave", () => {
+            pt.setAttribute("r", n === 7 ? "4.5" : "3");
+            pt.setAttribute("fill", "#ffffff");
+            tip.classList.remove("show");
+          });
+        });
+      }
+
+      function renderDonutChart(funcRows, totalClassified) {
+        const sorted = [...funcRows].sort((a, b) => b.domains - a.domains);
+        const top6 = sorted.slice(0, 6);
+        const restDomains = sorted.slice(6).reduce((s, r) => s + r.domains, 0);
+        const slices = [...top6.map(r => ({
+          name: r.category,
+          value: r.domains,
+          pct: ((r.domains / Math.max(1, totalClassified)) * 100).toFixed(1),
+          color: CAT_META[r.category]?.color || "#32658C"
+        }))];
+        if (restDomains > 0) {
+          slices.push({
+            name: "其他 6 类",
+            value: restDomains,
+            pct: ((restDomains / Math.max(1, totalClassified)) * 100).toFixed(1),
+            color: "#475569"
+          });
+        }
+
+        const r = 72;
+        const circ = 2 * Math.PI * r;
+        let offset = 0;
+
+        const svg = $("donutSvg");
+        const segHtml = slices.map((s, idx) => {
+          const len = (s.value / Math.max(1, totalClassified)) * circ;
+          const dash = `${len} ${circ}`;
+          const seg = `
+            <circle class="donut-seg" data-slice="${idx}" cx="100" cy="100" r="${r}" fill="none"
+              stroke="${s.color}" stroke-width="20" stroke-dasharray="${dash}" stroke-dashoffset="${-offset}"
+              transform="rotate(-90 100 100)" style="cursor:pointer;"/>
+          `;
+          offset += len;
+          return seg;
+        }).join("");
+
+        svg.innerHTML = `
+          <circle cx="100" cy="100" r="${r}" fill="none" stroke="#e3eaf1" stroke-width="20"/>
+          ${segHtml}
+          <text id="donutCenterTop" x="100" y="95" text-anchor="middle" fill="#17212B" font-size="21" font-weight="700" font-family="Consolas,monospace">${fmtNum(totalClassified)}</text>
+          <text id="donutCenterSub" x="100" y="115" text-anchor="middle" fill="#526171" font-size="11.5">已分类域名</text>
+        `;
+
+        const legend = $("donutLegend");
+        legend.innerHTML = slices.map((s, idx) => `
+          <div class="legend-item" data-slice="${idx}">
+            <div class="legend-left">
+              <span class="legend-swatch" style="background:${s.color}"></span>
+              <span style="color:var(--text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHtml(s.name)}</span>
+            </div>
+            <span class="mono" style="color:var(--text-secondary)">${s.pct}%</span>
+          </div>
+        `).join("");
+
+        const highlight = (idx) => {
+          const segs = svg.querySelectorAll(".donut-seg");
+          const items = legend.querySelectorAll(".legend-item");
+          segs.forEach((el, i) => {
+            el.style.opacity = idx === -1 || i === idx ? "1" : "0.28";
+            el.setAttribute("stroke-width", i === idx ? "24" : "20");
+          });
+          items.forEach((el, i) => el.classList.toggle("active", i === idx));
+          if (idx === -1) {
+            $("donutCenterTop").textContent = fmtNum(totalClassified);
+            $("donutCenterSub").textContent = "已分类域名";
+          } else {
+            $("donutCenterTop").textContent = `${slices[idx].pct}%`;
+            $("donutCenterSub").textContent = `${slices[idx].name} (${fmtNum(slices[idx].value)})`;
+          }
+        };
+
+        svg.querySelectorAll(".donut-seg").forEach(el => {
+          el.addEventListener("mouseenter", () => highlight(Number(el.dataset.slice)));
+          el.addEventListener("mouseleave", () => highlight(-1));
+        });
+        legend.querySelectorAll(".legend-item").forEach(el => {
+          el.addEventListener("mouseenter", () => highlight(Number(el.dataset.slice)));
+          el.addEventListener("mouseleave", () => highlight(-1));
+        });
+      }
+
+      /* ============================================================
+         11. VIEW 4: CLASSIFICATION RESULTS (WITH LIVE SLIDER!)
+      ============================================================ */
+      function computeThresholdAdjusted(profile, th) {
+        const delta = th - 0.30; // 0 at default 0.30
+        const totalHitDomains = Math.max(1, profile.metrics.hit_domains);
+        const infraRow = profile.composition.find(c => c.category === "基础设施") || { domains: 11, hits: 351 };
+        const baseUnclassRow = profile.composition.find(c => c.category === "未分类") || { domains: 0, hits: 0 };
+
+        const baseFunc = profile.composition.filter(c => c.category !== "未分类" && c.category !== "基础设施");
+        let baseFuncSum = baseFunc.reduce((s, r) => s + r.domains, 0);
+
+        const adjustedFunc = baseFunc.map(r => {
+          const baseConf = CAT_META[r.category]?.baseConf || 0.72;
+          // At th = 0.30, retention is strictly 1.000 (exact sample.json numbers!)
+          let factor = 1;
+          if (delta > 0) {
+            // Higher threshold drops low-confidence domains smoothly
+            const sensitivity = (1.12 - baseConf) * 1.15;
+            factor = Math.max(0.24, 1 - delta * sensitivity);
+          } else if (delta < 0) {
+            // Lower threshold recovers some unclassified domains up to unclass budget
+            const gain = (1.05 - baseConf) * 0.7;
+            factor = 1 + Math.abs(delta) * gain;
+          }
+          const domains = Math.max(1, Math.round(r.domains * factor));
+          const hits = Math.max(1, Math.round(r.hits * factor));
+          return {
+            category: r.category,
+            domains,
+            hits,
+            ratio: +((domains / totalHitDomains) * 100).toFixed(1)
+          };
+        });
+
+        // Clamp gain so unclassified never goes negative
+        let adjFuncSum = adjustedFunc.reduce((s, r) => s + r.domains, 0);
+        const maxClassified = totalHitDomains - infraRow.domains - Math.round(totalHitDomains * 0.04);
+        if (adjFuncSum > maxClassified && adjFuncSum > 0) {
+          const shrink = maxClassified / adjFuncSum;
+          adjustedFunc.forEach(r => {
+            r.domains = Math.max(1, Math.round(r.domains * shrink));
+            r.hits = Math.max(1, Math.round(r.hits * shrink));
+            r.ratio = +((r.domains / totalHitDomains) * 100).toFixed(1);
+          });
+          adjFuncSum = adjustedFunc.reduce((s, r) => s + r.domains, 0);
+        }
+
+        const classifiedTotal = adjFuncSum + infraRow.domains;
+        const unclassDomains = Math.max(0, totalHitDomains - classifiedTotal);
+        const deltaDomains = baseFuncSum - adjFuncSum;
+        const unclassHits = Math.max(0, baseUnclassRow.hits + Math.round(deltaDomains * 31));
+
+        // 3-tier breakdown: L1 = infra, L3 = fixed ~14.2% of base classified (exact 600 for 121.101.135.1!), L2 = remainder
+        const l1 = infraRow.domains;
+        const l3 = profile.ip === "121.101.135.1" ? 600 : Math.round((baseFuncSum + l1) * 0.142);
+        const l2 = Math.max(0, classifiedTotal - l1 - l3);
+
+        const coverage = +((classifiedTotal / totalHitDomains) * 100).toFixed(1);
+
+        let strategyText = "较低阈值";
+        if (th >= 0.40 && th < 0.60) strategyText = "中等阈值";
+        else if (th >= 0.60) strategyText = "较高阈值";
+
+        adjustedFunc.sort((a, b) => (state.clsMetric === "hits" ? b.hits - a.hits : b.domains - a.domains));
+
+        return {
+          adjustedFunc,
+          unclassRow: {
+            category: "未分类",
+            domains: unclassDomains,
+            hits: unclassHits,
+            ratio: +((unclassDomains / totalHitDomains) * 100).toFixed(1)
+          },
+          classifiedTotal,
+          totalHitDomains,
+          coverage,
+          strategyText,
+          l1,
+          l2,
+          l3
+        };
+      }
+
+      function renderClassification() {
+        const p = state.profile;
+        if (!p) return;
+
+        const th = state.clsThreshold;
+        const res = computeThresholdAdjusted(p, th);
+
+        $("clsIpSubtitle").textContent = p.ip;
+        $("clsKpiCoverage").textContent = `${res.coverage.toFixed(1)}%`;
+        $("clsKpiCoverageSub").textContent = `${fmtNum(res.classifiedTotal)} / ${fmtNum(res.totalHitDomains)} 命中域名`;
+        $("clsKpiThreshold").textContent = th.toFixed(2);
+        $("clsKpiStrategy").textContent = res.strategyText;
+        $("clsKpiInfra").textContent = fmtNum(res.l1);
+
+        // Update slider display & gradient fill
+        $("clsSliderValue").textContent = th.toFixed(2);
+        const slider = $("clsThresholdSlider");
+        slider.value = th.toFixed(2);
+        const pctTrack = ((th - 0.15) / (0.85 - 0.15)) * 100;
+        slider.style.background = `linear-gradient(90deg, #32658c ${pctTrack}%, #d7dfe6 ${pctTrack}%)`;
+
+        // Tier Counts
+        $("tierL1Count").textContent = `${fmtNum(res.l1)} 条`;
+        $("tierL2Count").textContent = `${fmtNum(res.l2)} 条`;
+        $("tierL3Count").textContent = `${fmtNum(res.l3)} 条`;
+
+        // Toggle state styles
+        $("clsIncludeUnclassBtn").classList.toggle("active", state.clsIncludeUnclass);
+        $("clsIncludeUnclassBtn").textContent = state.clsIncludeUnclass ? "隐藏未分类" : "显示未分类";
+        $("clsChartHint").textContent = state.clsMetric === "hits" ? "占所列类别命中数" : "占全部命中域名";
+
+        // Bars list
+        const rows = state.clsIncludeUnclass ? [res.unclassRow, ...res.adjustedFunc] : res.adjustedFunc;
+        const totalHitsDenom = rows.reduce((s, r) => s + r.hits, 0) || 1;
+        const maxMetric = scaleAxis("clsScale",Math.max(...rows.map(r => state.clsMetric === "hits" ? r.hits : r.domains), 1));
+        $("clsUnits").textContent=state.clsMetric==="hits"?"命中次数（占比）":"域名数（占比）";
+        $("clsIncludeUnclassBtn").setAttribute("aria-pressed",String(state.clsIncludeUnclass));
+
+        $("clsBarsList").innerHTML = rows.map(r => {
+          const val = state.clsMetric === "hits" ? r.hits : r.domains;
+          const widthPct = (val / maxMetric) * 100;
+          const isUnclass = r.category === "未分类";
+          const rightText = state.clsMetric === "hits"
+            ? `<strong>${fmtNum(r.hits)}</strong><span class="sub">(${((r.hits / totalHitsDenom) * 100).toFixed(1)}%)</span>`
+            : `<strong>${fmtNum(r.domains)}</strong><span class="sub">(${r.ratio.toFixed(1)}%)</span>`;
+          return `
+            <button type="button" class="bar-row compact" data-jump-cat="${escapeHtml(r.category)}" title="点击筛选 ${escapeHtml(r.category)} 域名">
+              <div class="bar-label">${escapeHtml(r.category)}</div>
+              <div class="bar-track" style="height:12px">
+                <div class="bar-fill ${isUnclass ? "muted" : "cyan-grad"}" style="width:${widthPct.toFixed(3)}%"></div>
+              </div>
+              <div class="bar-val mono">${rightText}</div>
+            </button>
+          `;
+        }).join("");
+
+        $("classNote").textContent=state.clsMetric==="hits"
+          ? "分母为图中各类累计命中数之和（"+fmtNum(rows.reduce((s,r)=>s+r.hits,0))+" 次），不等于全部探测命中次数。"
+          : "分母为全部 "+fmtNum(res.totalHitDomains)+" 个命中域名。图中不列基础设施；各类占比不一定合计为 100%。";
+        // Density Top 4
+        const byHits = [...res.adjustedFunc].sort((a, b) => b.hits - a.hits).slice(0, 4);
+        $("clsDensityNote").textContent="";
+        const maxHits4 = Math.max(...byHits.map(r => r.hits), 1);
+        $("clsDensityList").innerHTML = byHits.map(r => {
+          const w = (r.hits / maxHits4) * 100;
+          const color = CAT_META[r.category]?.color || "#087E78";
+          return `
+            <div class="density-row">
+              <div style="display:flex;align-items:center;gap:6px;font-size:13px;color:var(--text-secondary)">
+                <span style="width:6px;height:6px;border-radius:50%;background:${color};flex-shrink:0"></span>
+                <span>${escapeHtml(r.category)}</span>
+              </div>
+              <div class="density-track">
+                <div class="density-fill" style="width:${w.toFixed(1)}%"></div>
+              </div>
+              <div class="mono" style="text-align:right;font-size:12px;color:var(--text-primary)">${fmtNum(r.hits)} 命中</div>
+            </div>
+          `;
+        }).join("");
+
+        if (byHits.length >= 2) {
+          const avgTop = Math.round(byHits[0].hits / Math.max(1, byHits[0].domains));
+          $("clsDensityNote").textContent = `${byHits[0].category}类平均每个域名命中 ${avgTop} 次（累计命中次数 / 该类域名数）。`;
+        }
+      }
+
+      /* ============================================================
+         12. VIEW 5: DOMAIN DETAIL EXPLORER & INSPECTOR
+      ============================================================ */
+      function getFilteredDomains() {
+        const p = state.profile;
+        if (!p) return [];
+        const q = state.domSearch.trim().toLowerCase();
+        let list = p.top_domains.filter(d => {
+          const matchQ = !q || d.domain.toLowerCase().includes(q) || d.category.toLowerCase().includes(q);
+          const matchCat = state.domCategory === "all" || d.category === state.domCategory;
+          const matchSrc = state.domSource === "all" || d.source === state.domSource;
+          return matchQ && matchCat && matchSrc;
+        });
+
+        list = [...list];
+        if (state.domSort === "hits_desc") list.sort((a, b) => b.hits - a.hits || b.conf - a.conf);
+        else if (state.domSort === "conf_desc") list.sort((a, b) => b.conf - a.conf || b.hits - a.hits);
+        else if (state.domSort === "days_desc") list.sort((a, b) => b.days - a.days || b.hits - a.hits);
+        else if (state.domSort === "domain_asc") list.sort((a, b) => a.domain.localeCompare(b.domain));
+        return list;
+      }
+
+      function renderDomainsView() {
+        const p = state.profile;
+        if (!p) return;
+
+        $("domIpSubtitle").textContent = p.ip;
+
+        // Populate category select preserving selection
+        const catSel = $("domCatSelect");
+        const allCats = ["科技工具","机构","企业","电商","健康","娱乐","体育","金融","视频","游戏","新闻","社交","基础设施","未分类"];
+        catSel.innerHTML = `<option value="all">全部类别 (14)</option>` +
+          allCats.map(c => `<option value="${c}" ${state.domCategory === c ? "selected" : ""}>${c}</option>`).join("");
+
+        $("domSourceSelect").value = state.domSource;
+        $("domSortSelect").value = state.domSort;
+        $("domSearchInput").value = state.domSearch;
+
+        const filtered = getFilteredDomains();
+        const totalPages = Math.max(1, Math.ceil(filtered.length / state.domPageSize));
+        if (state.domPage > totalPages) state.domPage = totalPages;
+
+        const startIdx = (state.domPage - 1) * state.domPageSize;
+        const pageRows = filtered.slice(startIdx, startIdx + state.domPageSize);
+
+        $("domTableCount").textContent = `域名样例 · 匹配 ${filtered.length} / ${p.top_domains.length} 条`;
+        $("domPageInfo").textContent = filtered.length
+          ? `显示第 ${startIdx + 1}–${Math.min(filtered.length, startIdx + state.domPageSize)} 条，共 ${filtered.length} 条样例`
+          : "无匹配域名";
+
+        // Ensure a valid selected domain
+        if (filtered.length && !pageRows.some(d => d.domain === state.selectedDomain)) {
+          state.selectedDomain = pageRows[0]?.domain || filtered[0].domain;
+        }
+
+        const tbody = $("domTableBody");
+        if (!pageRows.length) {
+          tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:28px">当前筛选条件下无匹配域名，请调整搜索词或类别筛选</td></tr>`;
+        } else {
+          tbody.innerHTML = pageRows.map(d => {
+            const color = CAT_META[d.category]?.color || "#32658C";
+            const isSel = d.domain === state.selectedDomain;
+            const confPct = Math.round(d.conf * 100);
+            return `
+              <tr tabindex="0" class="clickable ${isSel ? "selected" : ""}" data-select-domain="${escapeHtml(d.domain)}">
+                <td class="mono" style="font-weight:${isSel ? 600 : 400}">${escapeHtml(d.domain)}</td>
+                <td><span class="cat-badge"><span class="cat-dot" style="background:${color}"></span>${escapeHtml(d.category)}</span></td>
+                <td class="mono">${d.hits}</td>
+                <td class="mono" style="color:var(--text-secondary)">${d.days} 天</td>
+                <td style="color:var(--text-secondary);font-size:13px">${escapeHtml(d.source)}</td>
+                <td>
+                  <div class="conf-cell">
+                    <span class="mono" style="width:32px;font-size:13px">${d.conf.toFixed(2)}</span>
+                    <div class="conf-bar"><div class="conf-bar-fill" style="width:${confPct}%"></div></div>
+                  </div>
+                </td>
+              </tr>
+            `;
+          }).join("");
+        }
+
+        // Pagination buttons
+        const pageBtns = $("domPageBtns");
+        let pHtml = `<button class="page-btn" data-page="${state.domPage - 1}" ${state.domPage <= 1 ? "disabled" : ""}>‹</button>`;
+        for (let i = 1; i <= totalPages; i++) {
+          pHtml += `<button class="page-btn ${i === state.domPage ? "active" : ""}" data-page="${i}">${i}</button>`;
+        }
+        pHtml += `<button class="page-btn" data-page="${state.domPage + 1}" ${state.domPage >= totalPages ? "disabled" : ""}>›</button>`;
+        pageBtns.innerHTML = pHtml;
+
+        const targetDom=filtered.find(d=>d.domain===state.selectedDomain)||filtered[0];
+        $("inspDomain").closest(".card").hidden=!targetDom;
+        if (targetDom) renderDomainInspector(targetDom);
+      }
+
+      function renderDomainInspector(d) {
+        const color = CAT_META[d.category]?.color || "#32658C";
+        $("inspDomain").textContent = d.domain;
+
+        const srcFull = d.source === "ML集成" ? "RF+SVC 集成" : d.source === "规则兜底" ? "L3 词根规则" : "L1 基础设施规则";
+        $("inspTags").innerHTML = `
+          <span class="cat-badge" style="border-color:rgba(58, 108, 141,0.4)"><span class="cat-dot" style="background:${color}"></span>类别：${escapeHtml(d.category)}</span>
+          <span class="page-badge mono">置信度：${(d.conf * 100).toFixed(1)}%</span>
+          <span class="page-badge">来源：${escapeHtml(srcFull)}</span>
+        `;
+
+        $("dailyLabel").textContent=d.dailyProvided?"逐日命中（样本）":"逐日命中（模拟）";
+        $("top3Label").textContent=d.top3Provided?"候选类别概率（样本）":"候选类别概率（模拟）";
+        // 11-day SVG Bar Chart
+        const daily = d.daily || makeDailyHits(d.hits, d.days, state.currentIp + ":" + d.domain);
+        const maxD = Math.max(...daily, 1);
+        $("inspDailySummary").textContent = `峰值 ${maxD} 次/日 · 共 ${d.hits} 次`;
+
+        const svg = $("inspBarSvg");
+        const W = 340, H = 124;
+        const padX = 8, padTop = 18, padBottom = 24;
+        const barAreaH = H - padTop - padBottom;
+        const slotW = (W - padX * 2) / 11;
+        const barW = Math.min(18, slotW - 8);
+
+        svg.innerHTML = `
+          <line x1="${padX}" y1="${H - padBottom}" x2="${W - padX}" y2="${H - padBottom}" stroke="#c0ced7" stroke-width="1"/>
+          ${daily.map((v, i) => {
+            const x = padX + i * slotW + (slotW - barW) / 2;
+            const h = v > 0 ? (v / maxD) * barAreaH : 0;
+            const y = H - padBottom - h;
+            return `
+              <g class="insp-bar-g" data-day="D${i + 1}" data-val="${v}" style="cursor:pointer">
+                <rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${h.toFixed(1)}" rx="0"
+                  fill="${v > 0 ? "#32658C" : "#ccd7e1"}" opacity="${v > 0 ? "0.95" : "0.55"}"/>
+                <text x="${x+barW/2}" y="${y-4}" text-anchor="middle" fill="#17365D" font-size="12" font-family="Consolas,monospace">${v}</text>
+                <text x="${(x + barW / 2).toFixed(1)}" y="${H - 7}" text-anchor="middle" fill="#526171" font-size="12" font-family="Consolas,monospace">D${i + 1}</text>
+              </g>
+            `;
+          }).join("")}
+        `;
+
+        const tip = $("inspTooltip");
+        const box = $("inspBarBox");
+        svg.querySelectorAll(".insp-bar-g").forEach(g => {
+          g.addEventListener("mouseenter", () => {
+            const rect = g.querySelector("rect");
+            rect.setAttribute("filter", "brightness(1.25)");
+            const rRect = rect.getBoundingClientRect();
+            const bRect = box.getBoundingClientRect();
+            const v = Number(g.dataset.val);
+            tip.innerHTML = `<span class="mono" style="color:#087E78">${g.dataset.day}</span>：<strong>${v} 次</strong>${v > 0 ? "（RD=0 命中）" : "（未命中）"}`;
+            tip.style.left = `${rRect.left - bRect.left + rRect.width / 2}px`;
+            tip.style.top = `${rRect.top - bRect.top - 6}px`;
+            tip.classList.add("show");
+          });
+          g.addEventListener("mouseleave", () => {
+            g.querySelector("rect").removeAttribute("filter");
+            tip.classList.remove("show");
+          });
+        });
+
+        // Metadata
+        const retention = Math.round((d.days / 11) * 100);
+        $("inspMeta").innerHTML = `
+          <div class="meta-kv"><span class="meta-k">解析器 IP</span><span class="meta-v mono">${escapeHtml(state.currentIp)}</span></div>
+          <div class="meta-kv"><span class="meta-k">总命中</span><span class="meta-v mono">${d.hits} 次</span></div>
+          <div class="meta-kv"><span class="meta-k">活跃天数</span><span class="meta-v mono">${d.days} / 11 天</span></div>
+          <div class="meta-kv"><span class="meta-k">命中天数占比</span><span class="meta-v mono" style="color:var(--emerald)">${retention}%</span></div>
+          <div class="meta-kv">
+            <span class="meta-k">命中词根特征</span>
+            <div class="root-chips">${(d.roots || []).map(r => `<span class="root-chip">${escapeHtml(r)}</span>`).join("")}</div>
+          </div>
+        `;
+
+        // Top-3 Class Probabilities
+        const top3 = d.top3 || buildTop3(d.category, d.conf);
+        $("inspProbList").innerHTML = top3.map((item, idx) => `
+          <div class="prob-row">
+            <span style="color:${idx === 0 ? "#17212B" : "var(--text-secondary)"}">${escapeHtml(item.category)}</span>
+            <div class="bar-track" style="height:7px">
+              <div class="bar-fill ${idx === 0 ? "cyan-grad" : ""}" style="width:${item.prob}%"></div>
+            </div>
+            <span class="mono" style="text-align:right;color:${idx === 0 ? "#17212B" : "var(--text-muted)"}">${item.prob.toFixed(1)}%</span>
+          </div>
+        `).join("");
+      }
+
+      function exportDomainsCsv() {
+        const rows = getFilteredDomains();
+        if (!rows.length) {
+          showToast("当前筛选结果为空，无法导出 CSV", "error");
+          return;
+        }
+        const headers = ["来源", "解析器IP", "域名", "功能类别", "命中次数", "命中天数", "命中天数占比(11天窗口)", "分类来源", "置信度", "词根特征"];
+        const escCsv = (val) => {
+          const s = String(val ?? "");
+          return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+        };
+        const lines = [
+          headers.join(","),
+          ...rows.map(d => [
+            $("apiStatusText").textContent,
+            state.currentIp,
+            d.domain,
+            d.category,
+            d.hits,
+            `${d.days}/11`,
+            `${Math.round((d.days / 11) * 100)}%`,
+            d.source,
+            d.conf.toFixed(2),
+            (d.roots || []).join("|")
+          ].map(escCsv).join(","))
+        ];
+        const blob = new Blob(["\uFEFF" + lines.join("\r\n")], { type: "text/csv;charset=utf-8;" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `cape_domains_${state.currentIp.replace(/\./g, "_")}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast(`已导出 ${rows.length} 条域名明细（UTF-8 CSV）`, "success");
+      }
+
+      /* ============================================================
+         13. VIEW 6: DATA MANAGEMENT RENDERING
+      ============================================================ */
+      function renderDataView() {
+        const list = state.assets.filter(a => state.dataTab === "all" || a.group === state.dataTab);
+        $("dataAssetsBody").innerHTML = list.map(a => `
+          <tr>
+            <td class="mono" style="font-weight:600;color:#17212B">${escapeHtml(a.name)}</td>
+            <td style="color:var(--text-secondary)">${escapeHtml(a.desc)}</td>
+            <td class="mono">${escapeHtml(a.size)}</td>
+            <td><span class="status-badge ${a.statusCls}"><span class="dot"></span>${escapeHtml(a.status)}</span></td>
+            <td class="mono" style="color:var(--text-secondary)">${escapeHtml(a.updated)}</td>
+            <td style="text-align:right">
+              <div class="action-links">
+                ${a.actions.map(act => `<button class="text-link" type="button" data-asset-name="${escapeHtml(a.name)}" data-asset-act="${escapeHtml(act)}">${escapeHtml(act)}</button>`).join("")}
+              </div>
+            </td>
+          </tr>
+        `).join("");
+
+        $("calibProgressFill").style.width = `${state.calibPercent}%`;
+        if (state.calibConfigured) {
+          $("calibStatusLine").innerHTML = `<span style="width:8px;height:8px;border-radius:50%;background:var(--emerald);display:inline-block;"></span><span style="color:#095c55">校准任务示例（模拟同步中）</span>`;
+          $("calibProgressText").textContent = `已对齐 WiFi 基准日志 (${state.calibPercent}%) · 误差校准模型待汇总`;
+          $("btnConfigCalib").textContent = "查看校准配置";
+        }
+      }
+
+      function openModal(title, htmlContent) {
+        $("modalTitle").textContent = title;
+        $("modalBody").innerHTML = htmlContent;
+        $("modalBackdrop").classList.add("open");
+      }
+
+      function closeModal() {
+        $("modalBackdrop").classList.remove("open");
+      }
+
+      /* ============================================================
+         14. EVENT BINDINGS
+      ============================================================ */
+      function bindEvents() {
+        document.querySelectorAll('a[href="./cape.html?mode=login"]').forEach(a=>a.addEventListener("click",()=>{
+          try{sessionStorage.removeItem("cape_user")}catch{}
+        }));
+        // Keyboard activation for the domain-detail rows
+        document.addEventListener("keydown",e=>{
+          if ((e.key==="Enter"||e.key===" ") && e.target.matches("tr.clickable")) {
+            e.preventDefault(); e.target.click();
+          }
+        });
+        // Sidebar nav
+        document.querySelectorAll(".nav-item[data-view], .nav-subitem").forEach(btn => {
+          btn.addEventListener("click", () => switchView(btn.dataset.view));
+        });
+
+        $("toggleAnalysisGroup").addEventListener("click", () => {
+          $("navGroupAnalysis").classList.toggle("collapsed");
+        });
+
+        $("mobileMenuBtn").addEventListener("click", () => {
+          $("sidebar").classList.toggle("open");
+          $("sidebarOverlay").classList.toggle("open");
+        });
+        $("sidebarOverlay").addEventListener("click", closeMobileSidebar);
+
+        // Topbar controls
+        $("topbarIpChip").addEventListener("click", () => switchView("workbench"));
+        $("apiToggleBtn").addEventListener("click", toggleApiConnection);
+        $("menuConnectApi").addEventListener("click", () => {
+          $("userMenu").classList.remove("open");
+          toggleApiConnection();
+        });
+
+        $("userPillBtn").addEventListener("click", (e) => {
+          e.stopPropagation();
+          $("userMenu").classList.toggle("open");
+        });
+        document.addEventListener("click", (e) => {
+          if (!e.target.closest(".user-wrap")) $("userMenu").classList.remove("open");
+        });
+
+        // Workbench query
+        $("btnGeneratePortrait").addEventListener("click", () => loadResolver($("ipQueryInput").value));
+        $("ipQueryInput").addEventListener("keydown", (e) => {
+          if (e.key === "Enter") loadResolver($("ipQueryInput").value);
+        });
+        $("ipQueryInput").addEventListener("input", () => $("ipQueryInput").classList.remove("error"));
+
+        $("btnRandomExample").addEventListener("click", () => {
+          const keys = Object.keys(PRESETS);
+          const others = keys.filter(k => k !== state.currentIp);
+          const next = others[Math.floor(Math.random() * others.length)] || keys[0];
+          loadResolver(next);
+        });
+
+        $("presetChipsRow").addEventListener("click", (e) => {
+          const chip = e.target.closest("[data-preset-ip]");
+          if (chip) loadResolver(chip.dataset.presetIp);
+        });
+
+        $("wbHideUnclassBtn").addEventListener("click", () => {
+          state.wbHideUnclassified = !state.wbHideUnclassified;
+          renderWorkbench();
+        });
+
+        $("wbPipelineStrip").addEventListener("click", (e) => {
+          const step = e.target.closest("[data-pipe-idx]");
+          if (step) {
+            state.wbPipeIndex = Number(step.dataset.pipeIdx);
+            renderPipelineStrip();
+          }
+        });
+
+        // Global delegation for jumping views / inspecting domains / drilling into category
+        document.addEventListener("click", (e) => {
+          const jumpBtn = e.target.closest("[data-jump]");
+          if (jumpBtn) {
+            switchView(jumpBtn.dataset.jump);
+            return;
+          }
+          const domRow = e.target.closest("[data-inspect-domain]");
+          if (domRow) {
+            state.selectedDomain = domRow.dataset.inspectDomain;
+            state.domSearch = "";
+            state.domCategory = "all";
+            state.domSource = "all";
+            const rowIndex=getFilteredDomains().findIndex(d=>d.domain===state.selectedDomain);
+            state.domPage = rowIndex<0?1:1+Math.floor(rowIndex/state.domPageSize);
+            switchView("domains");
+            showToast(`已定位域名 ${state.selectedDomain} 的多日缓存轨迹`, "info");
+            return;
+          }
+          const catBar = e.target.closest("[data-jump-cat]");
+          if (catBar) {
+            state.domCategory = catBar.dataset.jumpCat;
+            state.domSearch = "";
+            state.domSource = "all";
+            state.domPage = 1;
+            switchView("domains");
+            return;
+          }
+        });
+
+        // Tasks View events
+        $("taskSearchInput").addEventListener("input", (e) => {
+          state.taskSearch = e.target.value;
+          renderTasks();
+        });
+        $("taskFilterPills").addEventListener("click", (e) => {
+          const btn = e.target.closest("[data-status]");
+          if (!btn) return;
+          state.taskFilter = btn.dataset.status;
+          $("taskFilterPills").querySelectorAll(".seg-btn").forEach(b => b.classList.toggle("active", b === btn));
+          renderTasks();
+        });
+        $("newTaskRate").addEventListener("input", (e) => {
+          const v = Number(e.target.value).toFixed(1);
+          $("newTaskRateLabel").textContent = `${v} q/s · 示例`;
+        });
+        $("taskDaysGroup").addEventListener("click", (e) => {
+          const opt = e.target.closest("[data-days]");
+          if (!opt) return;
+          state.newTaskDays = Number(opt.dataset.days);
+          $("taskDaysGroup").querySelectorAll(".pill-opt").forEach(b => b.classList.toggle("active", b === opt));
+        });
+        $("btnQuickFillTask").addEventListener("click", () => {
+          $("newTaskName").value = `华东骨干节点 ${state.currentIp} 缓存复测任务`;
+          $("newTaskTarget").value = state.currentIp;
+          $("newTaskRate").value = "0.6";
+          $("newTaskRateLabel").textContent = "0.6 q/s · 示例";
+          showToast("已填入当前解析器的示范任务参数", "info");
+        });
+        $("createTaskForm").addEventListener("submit", (e) => {
+          e.preventDefault();
+          const name = $("newTaskName").value.trim();
+          const target = $("newTaskTarget").value.trim();
+          if (!name || !target) {
+            showToast("请完整填写任务名称与目标解析器", "error");
+            return;
+          }
+          const nextNum = state.taskTotalBaseOffset + state.tasks.length + 1;
+          const newTask = {
+            id: `TASK-2026-0${nextNum}`,
+            name,
+            target,
+            list: $("newTaskList").value,
+            rate: `${Number($("newTaskRate").value).toFixed(1)} q/s`,
+            days: state.newTaskDays,
+            progress: 4,
+            status: "running",
+          };
+          state.tasks.unshift(newTask);
+          state.taskFilter = "all";
+          $("taskFilterPills").querySelectorAll(".seg-btn").forEach(b => b.classList.toggle("active", b.dataset.status === "all"));
+          $("newTaskName").value = "";
+          renderTasks();
+          showToast(`已添加演示任务 ${newTask.id}（RD=0 · ${newTask.rate}）`, "success");
+        });
+        $("taskTableBody").addEventListener("click", (e) => {
+          const toggleBtn = e.target.closest("[data-task-toggle]");
+          if (toggleBtn) {
+            const t = state.tasks.find(x => x.id === toggleBtn.dataset.taskToggle);
+            if (t) {
+              t.status = t.status === "running" ? "paused" : "running";
+              renderTasks();
+              showToast(`任务 ${t.id} 已${t.status === "running" ? "恢复运行" : "暂停"}`, "info");
+            }
+            return;
+          }
+          const viewIpBtn = e.target.closest("[data-task-viewip]");
+          if (viewIpBtn) {
+            loadResolver(viewIpBtn.dataset.taskViewip);
+            switchView("workbench");
+            return;
+          }
+          const verifyBtn = e.target.closest("[data-task-verify]");
+          if (verifyBtn) {
+            const t = state.tasks.find(x => x.id === verifyBtn.dataset.taskVerify);
+            if (t) {
+              t.status = "done";
+              t.progress = 100;
+              renderTasks();
+              showToast(`任务 ${t.id} 已通过 TTL 阶梯复核并标记完成`, "success");
+            }
+          }
+        });
+
+        // Overview events
+        $("ovIpSelect").addEventListener("change", (e) => loadResolver(e.target.value));
+        $("trendRangeToggle").addEventListener("click", (e) => {
+          const btn = e.target.closest("[data-range]");
+          if (!btn) return;
+          state.trendRange = Number(btn.dataset.range);
+          $("trendRangeToggle").querySelectorAll(".seg-btn").forEach(b => b.classList.toggle("active", b === btn));
+          renderTrendChart();
+        });
+
+        // Classification View events
+        $("clsMetricToggle").addEventListener("click", (e) => {
+          const btn = e.target.closest("[data-metric]");
+          if (!btn) return;
+          state.clsMetric = btn.dataset.metric;
+          $("clsMetricToggle").querySelectorAll(".seg-btn").forEach(b => b.classList.toggle("active", b === btn));
+          renderClassification();
+        });
+        $("clsIncludeUnclassBtn").addEventListener("click", () => {
+          state.clsIncludeUnclass = !state.clsIncludeUnclass;
+          renderClassification();
+        });
+        $("clsThresholdSlider").addEventListener("input", (e) => {
+          state.clsThreshold = Number(e.target.value);
+          renderClassification();
+        });
+        document.querySelectorAll(".cls-preset-btn").forEach(btn => {
+          btn.addEventListener("click", () => {
+            state.clsThreshold = Number(btn.dataset.th);
+            renderClassification();
+          });
+        });
+
+        // Domains View events
+        $("domSearchInput").addEventListener("input", (e) => {
+          state.domSearch = e.target.value;
+          state.domPage = 1;
+          renderDomainsView();
+        });
+        $("domCatSelect").addEventListener("change", (e) => {
+          state.domCategory = e.target.value;
+          state.domPage = 1;
+          renderDomainsView();
+        });
+        $("domSourceSelect").addEventListener("change", (e) => {
+          state.domSource = e.target.value;
+          state.domPage = 1;
+          renderDomainsView();
+        });
+        $("domSortSelect").addEventListener("change", (e) => {
+          state.domSort = e.target.value;
+          state.domPage = 1;
+          renderDomainsView();
+        });
+        $("domTableBody").addEventListener("click", (e) => {
+          const tr = e.target.closest("[data-select-domain]");
+          if (!tr) return;
+          state.selectedDomain = tr.dataset.selectDomain;
+          renderDomainsView();
+        });
+        $("domPageBtns").addEventListener("click", (e) => {
+          const btn = e.target.closest("[data-page]");
+          if (!btn || btn.disabled) return;
+          state.domPage = Number(btn.dataset.page);
+          renderDomainsView();
+        });
+        $("btnExportCsv").addEventListener("click", exportDomainsCsv);
+
+        // Data Management events
+        $("dataAssetTabs").addEventListener("click", (e) => {
+          const btn = e.target.closest("[data-tab]");
+          if (!btn) return;
+          state.dataTab = btn.dataset.tab;
+          $("dataAssetTabs").querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b === btn));
+          renderDataView();
+        });
+
+        $("dataAssetsBody").addEventListener("click", (e) => {
+          const btn = e.target.closest("[data-asset-act]");
+          if (!btn) return;
+          const asset = state.assets.find(a => a.name === btn.dataset.assetName);
+          const act = btn.dataset.assetAct;
+          if (!asset) return;
+          if (act === "分析") {
+            switchView("workbench");
+            showToast(`已载入 ${asset.name} 对应内置样本 121.101.135.1`, "info");
+          } else if (act === "下载样例") {
+            const blob = new Blob(["\uFEFF" + asset.preview], { type: "text/csv;charset=utf-8;" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = `sample_${asset.name}`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            URL.revokeObjectURL(url);
+            showToast(`已下载 ${asset.name} 样例片段`, "success");
+          } else {
+            openModal(`${asset.name} · ${act}`, `
+              <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+                <span class="page-badge">${escapeHtml(asset.desc)}</span>
+                <span class="page-badge mono">${escapeHtml(asset.size)}</span>
+                <span class="page-badge mono">更新：${escapeHtml(asset.updated)}</span>
+              </div>
+              <div class="code-preview">${escapeHtml(asset.preview)}</div>
+            `);
+          }
+        });
+
+        $("btnVerifyIntegrity").addEventListener("click", () => {
+          showToast("SHA-256 完整性校验通过：全部 6 项核心词表、.bin 归档与模型文件一致", "success");
+        });
+
+        $("btnUploadDataset").addEventListener("click", () => {
+          openModal("登记本地实验数据集", `
+            <p style="font-size:13px;color:var(--text-secondary);margin-bottom:12px">在演示模式下可快速登记一条本地词表或探测归档记录至资产清单。</p>
+            <div class="form-group">
+              <label class="form-label">文件名</label>
+              <input class="input mono" id="modalNewAssetName" value="custom_cn_domains_2026.csv" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">资产类别</label>
+              <select class="select" id="modalNewAssetGroup">
+                <option value="domains">候选域名列表</option>
+                <option value="probes">探测原始数据 (.bin)</option>
+                <option value="models">分类模型与训练集</option>
+              </select>
+            </div>
+            <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px">
+              <button class="btn btn-secondary btn-sm" id="modalCancelAsset" type="button">取消</button>
+              <button class="btn btn-primary btn-sm" id="modalSaveAsset" type="button">确认登记</button>
+            </div>
+          `);
+          $("modalCancelAsset").addEventListener("click", closeModal);
+          $("modalSaveAsset").addEventListener("click", () => {
+            const fname = $("modalNewAssetName").value.trim() || "custom_dataset.csv";
+            const grp = $("modalNewAssetGroup").value;
+            state.assets.unshift({
+              name: fname,
+              group: grp,
+              desc: "本地新增登记实验资产",
+              size: "3,240 条",
+              status: "已校验",
+              statusCls: "status-running",
+              updated: "2026-12-16",
+              actions: ["预览"],
+              preview: `Registered local asset: ${fname}\nGroup: ${grp}\nCompliance: RD=0 & Network-level Aggregation Verified`
+            });
+            closeModal();
+            renderDataView();
+            showToast(`已将 ${fname} 登记至数据管理列表`, "success");
+          });
+        });
+
+        $("btnConfigCalib").addEventListener("click", () => {
+          if (!state.calibConfigured) {
+            state.calibConfigured = true;
+            state.calibPercent = 68;
+            renderDataView();
+            showToast("已切换到校准任务演示状态", "success");
+          } else {
+            openModal("Unbound Ground Truth 校准配置", `
+              <div class="code-preview">Resolver Node : Unbound 1.20 (Local Lab WiFi Gateway)\nLog Alignment : DNS Query Ground Truth vs RD=0 Cache Hits\nSampling Rate : 0.5 q/s (Zero-interference)\nCurrent Stage : Log synchronization 68% complete\nTarget Metric : Pearson r & Top-12 Category Cosine Similarity</div>
+            `);
+          }
+        });
+
+        $("modalCloseBtn").addEventListener("click", closeModal);
+        $("modalBackdrop").addEventListener("click", (e) => {
+          if (e.target === $("modalBackdrop")) closeModal();
+        });
+        document.addEventListener("keydown", (e) => {
+          if (e.key === "Escape") closeModal();
+        });
+      }
+
+      /* ============================================================
+         15. INITIALIZATION
+      ============================================================ */
+      function init() {
+        // Read user identity from portal sessionStorage
+        let userLabel = "演示访客";
+        try {
+          const saved = sessionStorage.getItem("cape_user");
+          if (saved && saved.trim()) {
+            const raw = saved.trim();
+            if (raw.startsWith("{")) {
+              const obj = JSON.parse(raw);
+              userLabel = obj.displayName || obj.account || userLabel;
+              if (obj.mode === "demo" && !userLabel.includes("演示")) userLabel += " (演示)";
+            } else {
+              userLabel = raw;
+            }
+          }
+        } catch (_) { /* ignore storage errors in restricted contexts */ }
+        $("userNameText").textContent = userLabel;
+        $("userMenuName").textContent = userLabel;
+
+        // Allow optional ?ip= and ?view= URL query params
+        const params = new URLSearchParams(window.location.search);
+        const initialIp = params.get("ip");
+        const initialView = params.get("view");
+
+        bindEvents();
+        const trendBox = $("trendChartBox");
+        if (window.ResizeObserver) new ResizeObserver(()=>{
+          if (state.profile && trendBox.clientWidth) renderTrendChart();
+        }).observe(trendBox);
+        loadResolver(initialIp && isValidIPv4(initialIp) ? initialIp : "121.101.135.1", { silent: true });
+        renderTasks();
+        renderDataView();
+        if (initialView && Object.hasOwn(VIEW_TITLES,initialView)) {
+          switchView(initialView);
+        }
+      }
+
+      init();
+    })();
+  </script>
+</body>
+</html>

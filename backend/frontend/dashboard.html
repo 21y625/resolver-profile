@@ -1,0 +1,470 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>数据面板 · CAPE</title>
+<link rel="icon" href="cape-mark.svg" type="image/svg+xml">
+<style>
+:root{color-scheme:light;--paper:#F7F9FB;--ink:#17212B;--sub:#526171;--line:#D7DFE6;--grid:#E8EDF1;--teal:#17365D;--pale:#e9f1f7;--ochre:#885514;--mono:"Cascadia Mono",Consolas,"Liberation Mono",monospace;--serif:"Songti SC",STSong,SimSun,serif;--g:clamp(12px,1.75vh,20px);--p:clamp(15px,1.4vw,26px)}
+*{box-sizing:border-box}
+body,h1,h2,p,dl,dd{margin:0}
+body{background:var(--paper);color:var(--ink);font:14px/1.5 "PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif}
+button,select{cursor:pointer;font:inherit;color:inherit;background:white;border:1px solid var(--line);border-radius:5px}
+button:hover,select:hover{border-color:var(--teal);color:var(--teal)}
+a{color:inherit;text-decoration:none}
+a:hover{text-decoration:underline;color:var(--teal)}
+:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+[hidden]{display:none!important}
+.wrap{width:min(96%,1760px);margin:auto}
+header{background:white;border-bottom:1px solid var(--line)}
+header .wrap,nav,.brand,.title,.head,.switch,.key,.keys,.process,.head>div,#full,.status{display:flex;align-items:center}
+header .wrap{height:clamp(54px,7.3vh,72px);justify-content:space-between}
+.brand{color:#17365D;gap:10px;font:700 23px Georgia,serif;letter-spacing:.055em}
+nav{gap:26px;font-size:14px}
+nav [aria-current]{color:var(--teal);font-weight:600}
+#full{gap:7px;padding:6px 12px;font-size:13px}
+main.wrap{display:flex;flex-direction:column;gap:var(--g);padding:var(--g) 0;min-height:min(1180px,calc(100svh - clamp(54px,7.3vh,72px) - 1px))}
+.title{gap:14px}
+h1,h2{color:#17365D;font-family:var(--serif);line-height:1.3}
+h1{font-size:clamp(23px,1.95vw,31px);letter-spacing:.025em}
+.status{font-size:12px;color:var(--ochre);gap:6px}
+.status:before{content:"";height:7px;width:7px;background:#b87a30;border-radius:50%}
+label[for=sample]{margin-left:auto;font-size:13px;color:var(--sub)}
+#sample{padding:7px 12px;color:var(--ink);font-size:14px;min-width:248px;font-variant-numeric:tabular-nums}
+.panel{background:white;border:1px solid var(--line);border-radius:7px;min-width:0}
+.metrics{display:grid;grid-template-columns:repeat(5,1fr);padding:clamp(10px,1.5vh,20px) 0}
+.metrics>div{padding-inline:clamp(18px,2vw,40px)}
+.metrics>div+div{border-left:1px solid var(--line)}
+dt{font-size:14px;font-weight:500}
+dd{font:600 clamp(26px,2.25vw,39px)/1.25 var(--mono);margin:3px 0 2px;letter-spacing:-.025em}
+dd.accent{color:var(--teal)}
+small,.note{color:var(--sub);font-size:12px;font-weight:400}
+.charts{display:grid;flex:1;grid-template-columns:minmax(0,1.44fr) repeat(2,minmax(0,1fr));grid-template-rows:1fr 1.17fr;gap:var(--g)}
+.chart{display:flex;flex-direction:column;padding:clamp(12px,1.65vh,20px) var(--p)}
+.mainchart{grid-row:span 2}
+.head{justify-content:space-between;gap:6px;flex-wrap:wrap;margin-bottom:clamp(10px,1.5vh,18px)}
+h2{font-size:clamp(17px,1.3vw,22px)}
+.switch{border:1px solid #c5d1df;border-radius:5px;padding:2px;gap:2px}
+.switch button{border:0;padding:4px 13px;border-radius:3px;font-size:13px}
+.switch [aria-pressed=true]{color:white;background:var(--teal)}
+.distribution{flex:1;display:grid;grid-template-rows:30px repeat(12,1fr)}
+
+.band{display:grid;grid-template-columns:72px 1fr 60px 70px 70px;align-items:center;column-gap:6px;width:100%;border:none;border-bottom:1px solid var(--grid);border-radius:0;padding:0 5px;text-align:right;font:14px/1.4 var(--mono);min-height:24px}
+.band span:first-child{text-align:left;font:14px "Microsoft YaHei","PingFang SC",sans-serif}
+.band:not(.labels) span:nth-child(4){font-weight:600;color:var(--teal)}
+.labels,.labels span:first-child{color:var(--sub);font:12px "Microsoft YaHei","PingFang SC",sans-serif}
+.labels{border-bottom-color:var(--line)}
+.axis{display:flex;justify-content:space-between;font:11px var(--mono)}
+button.band:is(:hover,[aria-pressed=true]){background:var(--pale);border-bottom-color:var(--grid)}
+.band[aria-pressed=true] span:first-child{font-weight:bold;color:var(--teal)}
+.track{position:relative;height:100%;display:flex;align-items:center;border-left:1px solid var(--line);border-right:1px solid var(--grid)}
+.track:before{content:"";position:absolute;inset:0 0 0 50%;border-left:1px solid var(--grid)}
+.track i{display:block;position:relative;background:#087E78;height:36%;max-height:17px;border-radius:0 2px 2px 0}
+button.band[aria-pressed=true] .track i{background:#17365D}
+
+#definition{margin-top:10px;line-height:1.65}
+.summary{flex:1;display:flex;align-items:center;justify-content:space-evenly;gap:4%;min-height:120px}
+#donut{width:37%;position:relative;max-width:min(205px,17.8vh)}
+#donut svg{display:block;width:100%}
+#donut p{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+#donut b{font:600 clamp(16px,1.35vw,25px) var(--mono)}
+#donut small{font-size:11px}
+#legend1{flex:1;max-width:285px}
+.entry{display:grid;align-items:center;grid-template-columns:1fr auto auto;gap:7px;padding:clamp(7px,1.2vh,16px) 0;font:13px var(--mono)}
+.entry+.entry{border-top:1px solid var(--grid)}
+.entry .percent{color:var(--sub);text-align:right;min-width:5ch}
+.key{font:12px "Microsoft YaHei","PingFang SC",sans-serif;gap:6px;color:var(--sub);white-space:nowrap}
+.key:before{content:"";width:9px;height:9px;background:var(--color);border-radius:1px}
+.keys{justify-content:center;gap:16px;margin-top:7px}
+.keys .key:before{border-radius:50%}
+#clear{color:var(--teal);font-size:12px;padding:1px 7px;background:var(--pale)}
+table{width:100%;table-layout:fixed;border-collapse:collapse;flex:1;min-height:0;text-align:right}
+th{text-align:right;font-size:12px;color:var(--sub);font-weight:400;border-bottom:1px solid var(--line);padding-bottom:6px}
+td{font:13px var(--mono);overflow-wrap:anywhere;height:24px}
+tbody tr:not(:last-child){border-bottom:1px solid var(--grid)}
+tbody tr:hover{background:var(--pale)}
+td:first-child,th:first-child{text-align:left}
+tr td:nth-child(2){font:12px "Microsoft YaHei","PingFang SC",sans-serif;color:var(--sub)}
+.chart-body{flex:1;position:relative;min-height:124px}
+.chart-body svg{position:absolute;inset:0;overflow:visible;width:100%;height:100%}
+svg text{font:11px var(--mono);fill:var(--sub)}
+#scatter [tabindex]:is(:hover,:focus-visible){stroke:var(--ink);stroke-width:2.5;outline:none;cursor:help;opacity:1}
+#tip{position:fixed;z-index:1;max-width:95vw;padding:8px 10px;pointer-events:none;background:var(--ink);color:white;border-radius:4px;font-size:12px;white-space:pre-line}
+.process{padding:clamp(10px,1.5vh,20px) var(--p);justify-content:space-between;font-size:13px;gap:10px}
+.process h2{font-size:15px;white-space:nowrap}
+.process span{color:var(--sub);white-space:nowrap}.process span:last-child{white-space:normal}
+.process b{font:600 14px var(--mono);color:var(--ink)}
+.process span+span{padding-left:clamp(12px,2vw,42px);border-left:1px solid var(--line)}
+@media(min-width:1500px) and (min-height:900px){
+  .band{grid-template-columns:90px 1fr 75px 80px 80px}
+  .band:not(.labels),.band:not(.labels) span:first-child{font-size:16px}
+  .key,.note,small,.labels,.labels span:first-child,th,tr td:nth-child(2){font-size:14px}
+  td,.entry,.process,.process b{font-size:15px}
+  .entry{gap:14px}
+  .chart-body text{font-size:13px}
+}
+@media(max-width:1210px){
+  .charts{grid-template-columns:minmax(0,1.29fr) repeat(2,minmax(0,1fr))}
+  .band{grid-template-columns:64px 1fr 48px 54px 54px;column-gap:4px;padding:0 2px}
+  .entry{gap:4px}
+  .summary{gap:3%}
+  .process span+span{padding-left:10px}
+}
+@media(max-width:1099px){
+  .charts{grid-template-columns:1.1fr 1fr;grid-template-rows:200px 245px 255px}
+  .popular{grid-area:2/2}
+  .process{flex-wrap:wrap;justify-content:start;gap:15px}
+  .process span+span{border:0;padding:0}
+  .band{font-size:13px}
+  .metrics>div{padding-inline:12px}
+  .metrics small{font-size:11px}
+  h1{font-size:21px}
+}
+@media(max-width:839px){
+  .wrap{width:94%}
+  nav{gap:14px;font-size:13px}
+  .brand{font-size:19px;gap:6px}
+  nav [aria-current]{display:none}
+  .title{flex-wrap:wrap;gap:10px}
+  .title label{margin-left:0}
+  #sample{min-width:210px}
+  .metrics{grid-template-columns:1fr 1fr;row-gap:15px}
+  .metrics>div:nth-child(odd){border-left:none}
+  .metrics>div:last-child{grid-column:span 2;border-top:1px solid var(--grid);padding-top:10px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .metrics>div:last-child dd{font-size:20px;margin:0}
+  .charts{display:flex;flex-direction:column}
+  .mainchart{order:-2}
+  .composition{order:-1}
+  .chart-body{min-height:175px}
+  .distribution{min-height:438px}
+  .process{gap:8px 18px}
+  .process h2{width:100%}
+  td{height:31px}
+  #donut{max-width:145px}
+}
+@media(max-width:680px){
+  .title h1{font-size:21px}
+  .status{margin-left:auto}
+  .title label{display:none}
+  #sample{width:100%}
+  .chart{padding-inline:12px}
+  .band{grid-template-columns:63px 1fr 50px 57px}
+  .band span:nth-child(5){display:none}
+  .axis i:nth-child(2){visibility:hidden}
+  #full{padding-inline:8px}
+  #full span{display:none}
+  #donut b{font-size:15px}
+  .entry{font-size:12px}
+}
+@media(max-width:370px){
+  .title h1{font-size:18px}
+  .summary{flex-direction:column}
+  #legend1{width:100%}
+  .switch button{padding-inline:7px}
+}
+@media print{
+  .wrap{width:100%}
+  main.wrap{min-height:0}
+  *{print-color-adjust:exact}
+  nav,#tip{display:none}
+  .panel{break-inside:avoid}
+}
+.axis i{font-style:normal}
+.axis i:first-child{color:var(--sub);font:inherit}
+.compare .band{grid-template-columns:68px repeat(4,1fr)}
+.compare .band span:nth-child(n+2){display:block;color:inherit;font-weight:400}
+.cell{position:relative;isolation:isolate;padding-right:3px}
+.cell:before{content:"";position:absolute;inset:0 auto 0 0;width:var(--w);background:#c9e6e1;z-index:-1}
+.compare button:hover .cell:before{background:#b2d9d4}
+
+.popular:has(#clear:not([hidden])) table{flex:none}
+.popular:has(#clear:not([hidden])) td{height:30px}
+
+@media(max-width:470px){
+.compare .band{grid-template-columns:58px repeat(4,minmax(0,1fr));column-gap:2px}
+.compare .labels{font-size:11px}
+.compare .cell{font-size:12px}
+.note{font-size:11px}
+}
+.keys .key[data-source="规则兜底"]:before{border-radius:0}
+.keys .key[data-source="L1基础设施"]:before{border-radius:0;clip-path:polygon(50% 0,100% 100%,0 100%)}
+#scatter [tabindex]{cursor:help}
+#scatter [tabindex]:focus-visible{outline:1px dashed #17365d;outline-offset:2px}
+.popular col:nth-child(2){width:65px!important}
+.popular col:nth-child(4){width:53px!important}
+.popular td:nth-child(2){white-space:nowrap}
+@media(min-width:1500px) and (min-height:900px){
+ .popular col:nth-child(2){width:82px!important}
+ .popular col:nth-child(3){width:54px!important}
+ .popular col:nth-child(4){width:68px!important}
+}
+@media(max-width:1250px){
+ .popular col:nth-child(2){width:54px!important}
+ .popular col:nth-child(3){width:38px!important}
+ .popular col:nth-child(4){width:49px!important}
+}
+@media(max-width:470px){.note{font-size:12px}.keys{gap:9px}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <a class="brand" href="cape.html" aria-label="CAPE 首页"><img src="cape-mark.svg" width="32" height="32" alt="">CAPE</a>
+  <nav aria-label="主要导航">
+    <span aria-current="page">数据面板</span><a id="consoleLink" href="console.html">工作台</a><a href="cape.html">首页</a>
+    <button id="full" aria-label="全屏" title="全屏" hidden>
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M2 6V2H6M10 2H14V6M14 10V14H10M6 14H2V10"/></svg><span>全屏</span>
+    </button>
+  </nav>
+</div></header>
+<main class="wrap">
+  <div class="title">
+    <h1>DNS 缓存观测概览</h1><span class="status" id="srcChip">内置样本 · 非实时</span>
+    <label for="sample">解析器样本</label><select id="sample"></select>
+  </div>
+  <dl class="panel metrics" aria-live="polite">
+    <div><dt>探测总次数</dt><dd id="k1"></dd><small>非递归查询 · RD = 0</small></div>
+    <div><dt>缓存命中次数</dt><dd id="k2"></dd><small id="miss"></small></div>
+    <div><dt>缓存命中率</dt><dd id="k3" class="accent"></dd><small>命中次数 / 探测总次数</small></div>
+    <div><dt>命中域名数</dt><dd id="k4"></dd><small>按域名去重</small></div>
+    <div><dt>业务域名数</dt><dd id="business"></dd><small>不含未分类和基础设施</small></div>
+  </dl>
+  <div class="charts">
+    <section class="panel chart mainchart">
+      <div class="head">
+        <h2>域名分布</h2>
+        <div id="modeSeg" class="switch" role="group" aria-label="域名分布维度">
+          <button data-m="category" aria-pressed="true">业务类别</button>
+          <button data-m="compare" aria-pressed="false">样本对比</button>
+        </div>
+      </div>
+      <div class="distribution" id="distribution"></div>
+      <p class="note" id="definition"></p>
+    </section>
+    <section class="panel chart composition">
+      <div class="head"><h2>命中域名构成</h2><small id="total"></small></div>
+      <div class="summary"><div id="donut"></div><div id="legend1"></div></div>
+    </section>
+    <section class="panel chart">
+      <div class="head"><h2>命中频数分布</h2><small>纵轴：域名数 · 横轴：命中次数</small></div>
+      <div class="chart-body"><svg id="frequency" aria-label="样例域名按命中次数分组的频数分布"></svg></div>
+    </section>
+    <section class="panel chart popular">
+      <div class="head"><h2>高频命中域名</h2><small id="topCount"></small><button id="clear" hidden></button></div>
+      <table aria-label="域名样例，按命中次数降序">
+        <colgroup><col><col style="width:57px"><col style="width:48px"><col style="width:46px"></colgroup>
+        <thead><tr><th>域名</th><th>类别</th><th>次数</th><th>置信度</th></tr></thead>
+        <tbody id="top6"></tbody>
+      </table>
+    </section>
+    <section class="panel chart">
+      <div class="head"><h2>分类置信度</h2><small id="count"></small></div>
+      <div class="chart-body"><svg id="scatter" aria-label="域名样例：横轴为分类置信度，纵轴为命中次数"></svg></div>
+      <div class="keys" id="source"></div>
+    </section>
+  </div>
+  <section class="panel process">
+    <h2>数据口径</h2>
+    <span>来源：CAPE 内置示例</span>
+    <span>分类：12 个业务类别、2 个特殊标签</span>
+    <span>频数分布、置信度和高频列表仅统计样例明细，不代表全部命中域名。</span>
+  </section>
+</main>
+<div id="tip" role="tooltip" hidden></div>
+<script src="./cape-samples.js"></script>
+<script>
+(()=>{
+'use strict';
+
+const $=id=>document.getElementById(id);
+const fmt=n=>n.toLocaleString('en-US');
+const pct=(n,total,dec=1)=>total?(100*n/total).toFixed(dec)+'%':'—';
+
+const samples=Object.values(window.CAPE_SAMPLES);
+const names=['综合','高校科研','企业办公','商业宽带'];
+const DataSource={
+  live:false,
+  listSamples:()=>samples.map((s,i)=>({ip:s.ip,tag:names[i]})),
+  getProfile:ip=>samples.find(s=>s.ip===ip)||samples[0]
+};
+const special=['未分类','基础设施'];
+const business=s=>s.composition.filter(c=>!special.includes(c.category)).sort((a,b)=>b.domains-a.domains);
+const total=s=>business(s).reduce((sum,c)=>sum+c.domains,0);
+const query=new URLSearchParams(location.search);
+let profile, selected='', compare=['map','compare'].includes(query.get('view'));
+const source={'ML集成':'#32658c','规则兜底':'#087e78','L1基础设施':'#ae6e27'};
+
+function renderMetrics(){
+  const m=profile.metrics;
+  $('k1').textContent=fmt(m.total_probes);
+  $('k2').textContent=fmt(m.total_hits);
+  $('miss').textContent='未命中 '+fmt(m.total_probes-m.total_hits)+' 次';
+  $('k3').textContent=pct(m.total_hits,m.total_probes,2);
+  $('k4').textContent=fmt(m.hit_domains);
+  $('business').textContent=fmt(total(profile));
+  
+  $('total').textContent='共 '+fmt(m.hit_domains)+' 个';
+  const groups=[['业务域名',total(profile),'#087e78'],['未分类',0,'#9bb0c4'],['基础设施',0,'#ae6e27']];
+  for(const group of groups.slice(1))group[1]=profile.composition.find(c=>c.category===group[0]).domains;
+  let offset=0,ring='',legend='';
+  for(const [name,n,color] of groups){
+    const v=100*n/m.hit_domains;
+    ring+='<circle cx="50" cy="50" r="42" fill="none" stroke-width="13" transform="rotate(-90 50 50)" pathLength="100" stroke="'+color+'" stroke-dasharray="'+v+' 100" stroke-dashoffset="'+(-offset)+'"/>';
+    offset+=v;
+    legend+='<div class="entry"><span class="key" style="--color:'+color+'">'+name+'</span><span>'+fmt(n)+'</span><span class="percent">'+pct(n,m.hit_domains)+'</span></div>';
+  }
+  $('donut').innerHTML='<svg viewBox="0 0 100 100" aria-hidden="true">'+ring+'</svg><p><b>'+pct(total(profile),m.hit_domains)+'</b><small>业务占比</small></p>';
+  $('legend1').innerHTML=legend;
+}
+function renderDistribution(){
+  document.querySelectorAll('#modeSeg button').forEach(b=>b.setAttribute('aria-pressed',compare===(b.dataset.m==='compare')));
+  const box=$('distribution'),n=total(profile),all=profile.metrics.hit_domains;
+  const rows=business(profile);
+  const cap=Math.ceil(10*rows[0].domains/n)*10;
+  box.classList.toggle('compare',compare);
+  const cols=compare?names.map((name,i)=>'<span>'+name+'</span>').join(''):
+    '<span class="axis"><i>0</i><i>'+cap/2+'%</i><i>'+cap+'%</i></span><span>域名数</span><span>业务占比</span><span>总体占比</span>';
+  box.innerHTML='<div class="band labels"><span>业务类别</span>'+cols+'</div>';
+  for(const row of rows){
+    const b=document.createElement('button');
+    b.className='band';
+    b.dataset.category=row.category;
+    b.setAttribute('aria-pressed',row.category===selected);
+    b.title='筛选该类别的域名样例';
+    const values=compare?samples.map(s=>{
+      const count=s.composition.find(d=>d.category===row.category).domains;
+      const ratio=count/total(s);
+      return '<span class="cell" style="--w:'+ratio*250+'%">'+pct(count,total(s))+'</span>';
+    }).join(''):'<span class="track"><i style="width:'+10000*row.domains/n/cap+'%"></i></span><span>'+fmt(row.domains)+'</span><span>'+pct(row.domains,n)+'</span><span>'+pct(row.domains,all)+'</span>';
+    b.innerHTML='<span>'+row.category+'</span>'+values;
+    b.onclick=()=>{
+      selected=selected===row.category?'':row.category;
+      box.querySelectorAll('button').forEach(el=>el.setAttribute('aria-pressed',el.dataset.category===selected));
+      renderDetails();
+    };
+    box.appendChild(b);
+  }
+  $('definition').textContent=compare?'各列以本样本的业务域名数为分母，满刻度 40%。按当前样本降序，选择类别筛选高频表和散点图。':
+    '业务占比以 '+fmt(n)+' 个业务域名为分母，总体占比以全部 '+fmt(all)+' 个命中域名为分母。选择类别筛选高频表和散点图。';
+}
+function renderDetails(){
+  hideTip();
+  const points=profile.top_domains.filter(d=>!selected||d.category===selected).sort((a,b)=>b.hits-a.hits||b.days-a.days);
+  $('clear').hidden=!selected;
+  $('clear').textContent=selected+' ×';
+  $('clear').title='清除筛选';
+  $('topCount').textContent=selected?'':'前 6 项 · 并列按天数排序';
+  $('top6').innerHTML=points.slice(0,6).map(d=>'<tr><td>'+d.domain+'</td><td>'+d.category+'</td><td>'+d.hits+'</td><td>'+d.conf.toFixed(2)+'</td></tr>').join('')||'<tr><td colspan="4">该类别暂无域名样例</td></tr>';
+  $('count').textContent='纵轴：命中次数 · n = '+points.length;
+  $('source').innerHTML=Object.entries(source).filter(([k])=>points.some(d=>d.source===k)).map(([k,color])=>'<span class="key" data-source="'+k+'" style="--color:'+color+'">'+k+'</span>').join('');
+  drawScatter(points);
+}
+
+function hideTip(){$('tip').hidden=true}
+function mark(parent,tag,attrs,label){
+  const node=document.createElementNS('http://www.w3.org/2000/svg',tag);
+  for(const [key,val] of Object.entries(attrs))node.setAttribute(key,val);
+  parent.appendChild(node);
+  if(label){
+    node.setAttribute('aria-label',label);
+    node.setAttribute('tabindex','0');
+    const show=()=>{
+      const r=node.getBoundingClientRect(),tip=$('tip');
+      tip.textContent=label;tip.hidden=false;
+      tip.style.left=Math.max(4,Math.min(r.left,innerWidth-tip.offsetWidth-6))+'px';
+      tip.style.top=Math.max(4,r.top-tip.offsetHeight-8)+'px';
+    };
+    node.onmouseenter=node.onfocus=show;
+    node.onmouseleave=node.onblur=hideTip;
+  }
+  return node;
+}
+function axis(svg,lo,hi,step){
+  svg.replaceChildren();
+  const w=svg.clientWidth-16,h=svg.clientHeight-24;
+  const y=v=>10+(h-10)*(hi-v)/(hi-lo);
+  const label=(x,y,text,anchor='middle')=>mark(svg,'text',{x,y,'text-anchor':anchor}).textContent=text;
+  for(let v=lo;v<=hi;v+=step){
+    mark(svg,'line',{x1:28,y1:y(v),x2:w,y2:y(v),stroke:'#dbe4eb'});
+    label(21,y(v)+4,v,'end');
+  }
+  return {w,h,y,label};
+}
+function drawScatter(points){
+  const svg=$('scatter');
+  if(!points.length){
+    svg.replaceChildren();
+    mark(svg,'text',{x:10,y:30}).textContent='该类别暂无置信度样例';
+    return;
+  }
+  const {w,h,y,label}=axis(svg,20,50,10);
+  const lo=Math.min(7,Math.floor(Math.min(...profile.top_domains.map(d=>d.conf))*10));
+  const x=v=>28+(w-28)*(10*v-lo)/(10-lo);
+  for(let i=lo;i<=10;i+=lo<5?2:1)label(x(i/10),h+18,(i/10).toFixed(1));
+  for(const d of points){
+    const color=source[d.source];
+    const shape=d.source==="ML集成"?"circle":d.source==="规则兜底"?"rect":"path";
+    const attr=shape==="circle"?{cx:0,cy:0,r:4}:shape==="rect"?{x:-4,y:-4,width:8,height:8}:{d:"M0 -5 L5 4 H-5 Z"};
+    mark(svg,shape,{...attr,transform:"translate("+x(d.conf)+" "+y(d.hits)+")",fill:color,stroke:color,'fill-opacity':.65},
+      d.domain+' · '+d.category+'\n'+d.source+' · 置信度 '+d.conf.toFixed(2)+'\n'+d.hits+' 次命中 · '+d.days+' 天');
+  }
+}
+function drawFrequency(){
+  const svg=$('frequency');
+  const bins=[20,25,30,35,40,45].map(low=>({
+    low,n:profile.top_domains.filter(d=>d.hits>=low&&d.hits<low+5).length
+  }));
+  const step=Math.max(1,Math.ceil(Math.max(...bins.map(b=>b.n))/4));
+  const {w,h,y,label}=axis(svg,0,4*step,step);
+  const size=(w-28)/bins.length;
+  bins.forEach(({low,n},i)=>{
+    const mid=28+size*(i+.5);
+    label(mid,h+18,low+'–'+(low+4));
+    if(!n)label(mid,y(0)-4,'0');
+    if(n){
+      mark(svg,'rect',{x:mid-size*.31,y:y(n),width:size*.62,height:h-y(n),fill:'#32658C'});
+      label(mid,y(n)-4,n);
+    }
+  });
+}
+function syncQuery(){
+  const u=new URL(location.href);
+  u.searchParams.set('ip',profile.ip);
+  if(compare)u.searchParams.set('view','compare');else u.searchParams.delete('view');
+  try{history.replaceState(null,'',u)}catch{}
+}
+function setMode(mode){
+  compare=['compare','map'].includes(mode);
+  renderDistribution();syncQuery();
+}
+function load(ip){
+  profile=DataSource.getProfile(ip);selected='';
+  $('sample').value=profile.ip;
+  $('consoleLink').href='console.html?ip='+encodeURIComponent(profile.ip);
+  renderMetrics();renderDistribution();renderDetails();drawFrequency();
+}
+for(const {tag,ip} of DataSource.listSamples())$('sample').add(new Option(tag+'样本　'+ip,ip));
+$('sample').onchange=e=>{load(e.target.value);syncQuery()};
+$('clear').onclick=()=>{selected='';renderDistribution();renderDetails();$('distribution').querySelector('button').focus()};
+document.querySelectorAll('#modeSeg button').forEach(b=>b.onclick=()=>setMode(b.dataset.m));
+window.addEventListener('scroll',hideTip);
+document.addEventListener('keydown',e=>{if(e.key==='Escape')hideTip()});
+if(document.fullscreenEnabled){
+  const btn=$('full');btn.hidden=false;
+  btn.onclick=async()=>{
+    try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}
+    catch{btn.title='浏览器未允许全屏，可尝试 F11'}
+  };
+  document.addEventListener('fullscreenchange',()=>{
+    btn.title=btn.querySelector('span').textContent=document.fullscreenElement?'退出全屏':'全屏';
+    btn.setAttribute('aria-label',btn.title);
+  });
+}
+load(query.get('ip'));
+const observer=new ResizeObserver(()=>{drawFrequency();drawScatter(profile.top_domains.filter(d=>!selected||d.category===selected))});
+document.querySelectorAll('.chart-body').forEach(el=>observer.observe(el));
+window.CAPE_DASH={load,DataSource,setMode};
+})();
+</script>
+</body>
+</html>

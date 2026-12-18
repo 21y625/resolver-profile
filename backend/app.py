@@ -1,52 +1,93 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""CAPE 后端: FastAPI 包装画像管线
+"""CAPE 后端: FastAPI + 真实画像管线 + 前端静态托管
 
-当前状态: 假数据模式(对任何 IP 返回 sample.json 内容)
-接真管线步骤: 把 portrait() 函数体换成真实调用(见 TODO)
-
-运行: pip install fastapi uvicorn && uvicorn app:app --reload
-文档: 见 ../docs/api.md(接口契约唯一依据)
+运行: uvicorn app:app --port 8000
+  - 启动时加载分类模型(2.7GB, 需 1-3 分钟)
+  - GET /api/portrait?ip=xxx   真实画像(读 bin -> 分类 -> 契约 JSON, 带缓存)
+  - /                          前端页面(index.html)
+契约: 见 ../docs/api.md
 """
 import json
 import os
+import sys
+import time
+
+# 接入真实画像管线(portrait.py 所在目录)
+PIPE_DIR = r"E:\（复现）缓存潜望镜\01_代码\05_分析查看"
+sys.path.insert(0, PIPE_DIR)
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+FRONTEND = os.path.join(HERE, "frontend")
 
-app = FastAPI(title="CAPE API", version="0.1.0")
+print("[CAPE] 加载分类模型(2.7GB, 约 1-3 分钟)...")
+t0 = time.time()
+import portrait  # import 时自动加载模型
+print("[CAPE] 模型加载完成, 耗时 %.1f 秒" % (time.time() - t0))
 
-# 允许前端本地调试跨域访问(浏览器直接打开 index.html 时必需)
+app = FastAPI(title="CAPE API", version="0.2.0")
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_origins=["*"], allow_methods=["*"], allow_headers=["*"],
 )
 
-# 假数据: 联调前对任何 IP 都返回这份
-with open(os.path.join(HERE, "sample.json"), encoding="utf-8") as f:
-    FAKE = json.load(f)
+CACHE = {}   # ip -> 契约 JSON
+
+
+def build_profile(ip):
+    """读 bin -> 命中提取 -> 三级分类 -> 按 api.md 契约组装 JSON"""
+    for name, binrel, benrel, malrel in portrait.ROUNDS:
+        binpath = os.path.join(portrait.ROOT, binrel, "res_" + ip + ".bin")
+        if not os.path.exists(binpath):
+            continue
+        data, day0, ndays = portrait.read_bin(binpath)
+        doms = portrait.load_domains(
+            os.path.join(portrait.ROOT, benrel),
+            os.path.join(portrait.ROOT, malrel))
+        agg = portrait.aggregate(data, doms)
+
+        tot_p = agg["tot_p"]
+        # 契约口径: hit_domains = 参与画像统计的良性命中域名数(与 sample.json 一致)
+        n_hit = sum(n for _, (n, _) in agg["func"])
+        metrics = {
+            "total_probes": tot_p,
+            "total_hits": agg["tot_h"],
+            "hit_rate": round(100.0 * agg["tot_h"] / tot_p, 2) if tot_p else 0.0,
+            "hit_domains": n_hit,
+        }
+        composition = [
+            {"category": cat, "domains": n, "hits": h,
+             "ratio": round(100.0 * n / n_hit, 1) if n_hit else 0.0}
+            for cat, (n, h) in agg["func"]          # 已按命中次数排序
+        ]
+        composition.sort(key=lambda x: -x["domains"])  # 契约: 按域名数降序
+        top_domains = [
+            {"domain": d, "category": c, "hits": h, "days": dy}
+            for h, dy, d, c, _ in agg["rows"][:20]    # 已按命中次数降序
+        ]
+        return {"ip": ip, "metrics": metrics,
+                "composition": composition, "top_domains": top_domains}
+    raise HTTPException(status_code=404, detail={"error": "no data for this ip"})
 
 
 @app.get("/api/portrait")
-def portrait(ip: str = ""):
+def api_portrait(ip: str = ""):
     """画像接口: GET /api/portrait?ip=<解析器IP>"""
     if not ip:
         raise HTTPException(status_code=422, detail={"error": "invalid ip"})
-
-    # TODO 接真管线(替换下面三行):
-    #   1. 检查 03_数据 对应轮次目录有没有 res_<ip>.bin, 没有 -> 404
-    #   2. 复用 01_代码/05_分析查看/portrait.py 的 read_bin/load_domains/
-    #      classify_func, 算出 metrics/composition/top_domains
-    #   3. 按 docs/api.md 的字段约定组装 JSON 返回
-    result = dict(FAKE)
-    result["ip"] = ip
-    return result
+    if ip not in CACHE:
+        CACHE[ip] = build_profile(ip)
+    return CACHE[ip]
 
 
-@app.get("/")
-def index():
-    return {"service": "CAPE API", "docs": "/docs", "contract": "docs/api.md"}
+@app.get("/api/health")
+def health():
+    return {"service": "CAPE API", "model": "loaded", "cached_ips": len(CACHE)}
+
+
+# 静态托管前端(必须放在最后注册, 避免覆盖 /api 路由)
+app.mount("/", StaticFiles(directory=FRONTEND, html=True), name="frontend")
