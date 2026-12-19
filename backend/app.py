@@ -86,6 +86,17 @@ def api_portrait(ip: str = ""):
     return CACHE[ip]
 
 
+@app.post("/api/precheck")
+def api_precheck(body: dict):
+    """目标预检: {"ip": "..."} -> 是否适合缓存探测"""
+    ip = (body or {}).get("ip", "")
+    if not ip:
+        raise HTTPException(status_code=422, detail={"error": "invalid ip"})
+    result = probe_engine.precheck(ip)
+    result["ip"] = ip
+    return result
+
+
 @app.post("/api/probe")
 def api_start_probe(body: dict):
     """启动探测任务: {"ip": "...", "pool_size": 500, "rounds": 1}"""

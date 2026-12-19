@@ -2227,6 +2227,10 @@
                     <span class="mono" style="font-size:11px;color:var(--text-muted)">IPv4 或 .bin 池</span>
                   </label>
                   <input class="input mono" id="newTaskTarget" type="text" value="121.101.135.1" placeholder="121.101.135.1 或 2000_pool" required />
+                  <div style="display:flex;align-items:center;gap:8px;margin-top:6px">
+                    <button class="pill-opt" type="button" id="precheckBtn">预检目标</button>
+                    <span id="precheckStatus" class="mono" style="font-size:12px;color:var(--text-muted)">未预检</span>
+                  </div>
                 </div>
 
                 <div class="form-group">
@@ -4242,13 +4246,55 @@
           $("newTaskRateLabel").textContent = "0.6 q/s · 示例";
           showToast("已填入当前解析器的示范任务参数", "info");
         });
-        $("createTaskForm").addEventListener("submit", (e) => {
+        // 预检: 连接后端时先检查目标是否适合缓存探测
+        async function runPrecheck(ip) {
+          const el = $("precheckStatus");
+          el.textContent = "预检中...";
+          el.style.color = "var(--text-muted)";
+          try {
+            const res = await fetch(`${state.apiBase}/api/precheck`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ ip })
+            });
+            const data = await res.json();
+            if (data.ok) {
+              el.textContent = "✓ " + data.verdict + " · " + data.detail;
+              el.style.color = "var(--emerald)";
+              return { ok: true };
+            }
+            el.textContent = "✗ " + data.verdict + " · " + data.detail;
+            el.style.color = "var(--rose)";
+            return { ok: false, detail: data.detail };
+          } catch (err) {
+            el.textContent = "后端未连接, 跳过预检(演示模式)";
+            el.style.color = "var(--text-muted)";
+            return { ok: true, skip: true };
+          }
+        }
+        $("precheckBtn").addEventListener("click", async () => {
+          const target = $("newTaskTarget").value.trim();
+          if (!isValidIPv4(target)) {
+            showToast("请输入合法的 IPv4 地址后再预检", "error");
+            return;
+          }
+          await runPrecheck(target);
+        });
+
+        $("createTaskForm").addEventListener("submit", async (e) => {
           e.preventDefault();
           const name = $("newTaskName").value.trim();
           const target = $("newTaskTarget").value.trim();
           if (!name || !target) {
             showToast("请完整填写任务名称与目标解析器", "error");
             return;
+          }
+          if (state.apiLive) {
+            const pc = await runPrecheck(target);
+            if (!pc.ok) {
+              showToast("目标预检未通过: " + (pc.detail || "不可探测"), "error");
+              return;
+            }
           }
           const nextNum = state.taskTotalBaseOffset + state.tasks.length + 1;
           const newTask = {

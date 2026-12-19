@@ -148,6 +148,71 @@ class ProbeTask(threading.Thread):
 TASKS = {}   # task_id -> ProbeTask
 
 
+# 知名公共 DNS 供应商(42 家名单的子集): 预检直接判定不可用
+PUBLIC_DNS = {
+    "8.8.8.8": "Google Public DNS", "8.8.4.4": "Google Public DNS",
+    "1.1.1.1": "Cloudflare DNS", "1.0.0.1": "Cloudflare DNS",
+    "9.9.9.9": "Quad9", "208.67.222.222": "OpenDNS",
+    "114.114.114.114": "114DNS", "114.114.115.115": "114DNS",
+    "223.5.5.5": "阿里公共DNS", "223.6.6.6": "阿里公共DNS",
+    "119.29.29.29": "DNSPod", "180.76.76.76": "百度公共DNS",
+}
+
+
+def _fresh_ttl(domain="github.com"):
+    """向系统默认 DNS 发递归查询, 取该域名的原始(新鲜) TTL"""
+    q = dns.message.make_query(domain, "A")
+    try:
+        resp = dns.query.udp(q, "8.8.8.8", timeout=TIMEOUT)
+        if resp.answer:
+            return resp.answer[0].ttl
+    except Exception:
+        pass
+    return None
+
+
+def precheck(resolver_ip):
+    """目标预检(filter2 简化版): 判断该 IP 是否适合缓存探测
+
+    判据: 缓存命中的应答 TTL 会被消耗(明显小于新鲜 TTL),
+          转发器会向上游递归拿新鲜解析(TTL 接近新鲜值)
+    返回 {"ok": bool, "verdict": str, "detail": str}
+    """
+    if resolver_ip in PUBLIC_DNS:
+        return {"ok": False, "verdict": "公共 DNS",
+                "detail": PUBLIC_DNS[resolver_ip] + ": 公共大厂解析器, 缓存为全球用户共享, 无法归因到特定网络"}
+
+    # 检查① 开放 DNS 服务: RD=0 查询, 无响应即不可探测
+    q = dns.message.make_query("github.com", "A")
+    q.flags &= ~dns.flags.RD
+    try:
+        resp = dns.query.udp(q, resolver_ip, timeout=TIMEOUT)
+    except dns.exception.Timeout:
+        return {"ok": False, "verdict": "不可探测",
+                "detail": "目标未响应 DNS 查询: 53 端口未开放或非解析器"}
+    except Exception as e:
+        return {"ok": False, "verdict": "不可探测", "detail": "查询异常: %s" % e}
+
+    # 无答案: 返回引用 = 真递归且无缓存 -> 合格
+    if not resp.answer:
+        return {"ok": True, "verdict": "合格",
+                "detail": "RD=0 查询返回引用(缓存中无此域名), 目标为开放递归解析器, 可进行探测"}
+
+    # 有答案: 用 TTL 消耗判断缓存命中 vs 转发器新鲜解析
+    ttl = resp.answer[0].ttl
+    fresh = _fresh_ttl()
+    if fresh is None:
+        return {"ok": True, "verdict": "合格",
+                "detail": "目标响应了缓存答案(无法获取新鲜 TTL 对比, 默认合格)"}
+    if ttl <= fresh * 0.9:
+        return {"ok": True, "verdict": "合格",
+                "detail": "应答 TTL %d 秒(新鲜值 %d 秒, 已消耗): 目标缓存可观测, 适合探测"
+                        % (ttl, fresh)}
+    return {"ok": False, "verdict": "疑似转发器",
+            "detail": "应答 TTL %d 秒接近新鲜值 %d 秒: 目标疑似将查询转发上游做新解析, 缓存命中无法归因到其自身用户"
+                    % (ttl, fresh)}
+
+
 def start_probe(ip, pool_size=500, rounds=1):
     """启动探测任务, 返回 task_id"""
     domains = load_domain_pool(pool_size)
