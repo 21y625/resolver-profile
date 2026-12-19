@@ -33,9 +33,7 @@ def load_domain_pool(max_n=None):
     """加载候选域名池(高排名在前)"""
     global _LIST_CACHE
     if _LIST_CACHE is None:
-        csv_path = os.path.join(
-            r"E:\（复现）缓存潜望镜\03_数据\第二轮_1031-1109\域名列表\lists2",
-            "domains_g2_benign.csv")
+        csv_path = os.path.join(HERE, "data", "domains_g2_benign.csv")
         doms = []
         with open(csv_path, encoding="utf-8", errors="ignore") as f:
             for line in f:

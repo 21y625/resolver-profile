@@ -13,10 +13,6 @@ import os
 import sys
 import time
 
-# 接入真实画像管线(portrait.py 所在目录)
-PIPE_DIR = r"E:\（复现）缓存潜望镜\01_代码\05_分析查看"
-sys.path.insert(0, PIPE_DIR)
-
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
@@ -24,9 +20,9 @@ from fastapi.staticfiles import StaticFiles
 HERE = os.path.dirname(os.path.abspath(__file__))
 FRONTEND = os.path.join(HERE, "frontend")
 
-print("[CAPE] 加载分类模型(2.7GB, 约 1-3 分钟)...")
+print("[CAPE] 加载分类模型...")
 t0 = time.time()
-import portrait  # import 时自动加载模型
+import cape_core  # 自包含分类核心(模型在 data/, 0.9MB 小模型)
 print("[CAPE] 模型加载完成, 耗时 %.1f 秒" % (time.time() - t0))
 
 import probe_engine
@@ -41,39 +37,54 @@ CACHE = {}   # ip -> 契约 JSON
 
 
 def build_profile(ip):
-    """读 bin -> 命中提取 -> 三级分类 -> 按 api.md 契约组装 JSON"""
-    for name, binrel, benrel, malrel in portrait.ROUNDS:
-        binpath = os.path.join(portrait.ROOT, binrel, "res_" + ip + ".bin")
-        if not os.path.exists(binpath):
-            continue
-        data, day0, ndays = portrait.read_bin(binpath)
-        doms = portrait.load_domains(
-            os.path.join(portrait.ROOT, benrel),
-            os.path.join(portrait.ROOT, malrel))
-        agg = portrait.aggregate(data, doms)
+    """读探测结果 -> 三级分类 -> 按 api.md 契约组装 JSON"""
+    # 数据源: 探测任务产出的结果文件
+    result_path = os.path.join(probe_engine.RESULT_DIR, ip + ".json")
+    if not os.path.exists(result_path):
+        raise HTTPException(status_code=404,
+                            detail={"error": "no data for this ip: 请先对该 IP 发起探测"})
+    with open(result_path, encoding="utf-8") as f:
+        raw = json.load(f)
+    results = raw.get("results", {})     # 域名 -> [探测, 命中, 超时]
 
-        tot_p = agg["tot_p"]
-        # 契约口径: hit_domains = 参与画像统计的良性命中域名数(与 sample.json 一致)
-        n_hit = sum(n for _, (n, _) in agg["func"])
-        metrics = {
-            "total_probes": tot_p,
-            "total_hits": agg["tot_h"],
-            "hit_rate": round(100.0 * agg["tot_h"] / tot_p, 2) if tot_p else 0.0,
-            "hit_domains": n_hit,
-        }
-        composition = [
-            {"category": cat, "domains": n, "hits": h,
-             "ratio": round(100.0 * n / n_hit, 1) if n_hit else 0.0}
-            for cat, (n, h) in agg["func"]          # 已按命中次数排序
-        ]
-        composition.sort(key=lambda x: -x["domains"])  # 契约: 按域名数降序
-        top_domains = [
-            {"domain": d, "category": c, "hits": h, "days": dy}
-            for h, dy, d, c, _ in agg["rows"][:20]    # 已按命中次数降序
-        ]
-        return {"ip": ip, "metrics": metrics,
-                "composition": composition, "top_domains": top_domains}
-    raise HTTPException(status_code=404, detail={"error": "no data for this ip"})
+    total_probes = total_hits = hit_domains = 0
+    func = {}                            # 类别 -> [域名数, 命中数]
+    rows = []                            # (命中数, 命中天数?, 域名, 类别)
+    for d, counts in results.items():
+        probes, hits, tmo = counts
+        if probes <= 0:
+            continue
+        total_probes += probes
+        total_hits += hits
+        if hits > 0:
+            hit_domains += 1
+            cat = cape_core.classify_func(d)
+            e = func.setdefault(cat, [0, 0])
+            e[0] += 1
+            e[1] += hits
+            rows.append((hits, d, cat))
+    if total_probes == 0:
+        raise HTTPException(status_code=404,
+                            detail={"error": "no probe data for this ip"})
+
+    metrics = {
+        "total_probes": total_probes,
+        "total_hits": total_hits,
+        "hit_rate": round(100.0 * total_hits / total_probes, 2),
+        "hit_domains": hit_domains,
+    }
+    composition = [
+        {"category": cat, "domains": n, "hits": h,
+         "ratio": round(100.0 * n / hit_domains, 1) if hit_domains else 0.0}
+        for cat, (n, h) in sorted(func.items(), key=lambda x: -x[1][0])
+    ]
+    rows.sort(key=lambda r: (-r[0], r[1]))
+    top_domains = [
+        {"domain": d, "category": c, "hits": h, "days": 1}
+        for h, d, c in rows[:20]
+    ]
+    return {"ip": ip, "metrics": metrics,
+            "composition": composition, "top_domains": top_domains}
 
 
 @app.get("/api/portrait")
