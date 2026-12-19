@@ -17,3 +17,5 @@ GeoLite2*
 *.joblib
 probe_results/
 __pycache__/
+backend/dist/
+backend/build/
