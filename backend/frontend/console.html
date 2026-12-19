@@ -3191,6 +3191,36 @@
         renderAllProfileViews();
       }
 
+      /* 真实任务进度轮询: 每 5 秒同步一次 live 任务 */
+      let livePollTimer = null;
+      async function pollLiveTasks() {
+        try {
+          const res = await fetch(`${state.apiBase}/api/probe`);
+          const live = await res.json();
+          const byId = {};
+          (Array.isArray(live) ? live : []).forEach(t => byId[t.task_id] = t);
+          let changed = false;
+          state.tasks.forEach(task => {
+            if (!task.live || !task.taskId) return;
+            const t = byId[task.taskId];
+            if (!t) return;
+            task.progress = t.progress;
+            task.status = t.status === "done" ? "done" : "running";
+            task.hitRate = t.hit_rate;
+            task.hits = t.hits;
+            changed = true;
+          });
+          if (changed) renderTasks();
+        } catch (err) { /* 后端不可达时静默 */ }
+      }
+      function startLivePoll() {
+        if (livePollTimer) clearInterval(livePollTimer);
+        livePollTimer = setInterval(pollLiveTasks, 5000);
+      }
+      function stopLivePoll() {
+        if (livePollTimer) { clearInterval(livePollTimer); livePollTimer = null; }
+      }
+
       async function toggleApiConnection() {
         const pill = $("apiToggleBtn");
         const label = $("apiStatusText");
@@ -3199,6 +3229,7 @@
           pill.classList.remove("live");
           label.textContent = "来源：内置演示样本";
           showToast("已切换回本地演示模式", "info");
+          stopLivePoll();
           loadResolver(state.currentIp, { silent: true });
           return;
         }
@@ -3212,6 +3243,7 @@
           state.profile = liveProfile;
           state.selectedDomain = state.profile.top_domains[0]?.domain || "";
           renderAllProfileViews();
+          startLivePoll();
           showToast("成功连接本地 FastAPI 后端 (/api/portrait)", "success");
         } catch (err) {
           state.apiLive = false;
@@ -4304,15 +4336,35 @@
             list: $("newTaskList").value,
             rate: `${Number($("newTaskRate").value).toFixed(1)} q/s`,
             days: state.newTaskDays,
-            progress: 4,
+            progress: 0,
             status: "running",
+            live: false,
+            taskId: null,
           };
+          if (state.apiLive) {
+            const poolSize = Math.min(500, parseInt($("newTaskList").value) || 500);
+            try {
+              const res = await fetch(`${state.apiBase}/api/probe`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ ip: target, pool_size: poolSize, rounds: 1 })
+              });
+              const data = await res.json();
+              if (!data.task_id) throw new Error("no task_id");
+              newTask.live = true;
+              newTask.taskId = data.task_id;
+            } catch (err) {
+              showToast("后端任务创建失败: " + err.message + " (已按演示模式添加)", "error");
+            }
+          }
           state.tasks.unshift(newTask);
           state.taskFilter = "all";
           $("taskFilterPills").querySelectorAll(".seg-btn").forEach(b => b.classList.toggle("active", b.dataset.status === "all"));
           $("newTaskName").value = "";
           renderTasks();
-          showToast(`已添加演示任务 ${newTask.id}（RD=0 · ${newTask.rate}）`, "success");
+          showToast(newTask.live
+            ? `已启动真实探测任务 ${newTask.id}（${poolSize ?? 500} 域名 × 1 轮 · 限速 1 q/s）`
+            : `已添加演示任务 ${newTask.id}（RD=0 · ${newTask.rate}）`, "success");
         });
         $("taskTableBody").addEventListener("click", (e) => {
           const toggleBtn = e.target.closest("[data-task-toggle]");
