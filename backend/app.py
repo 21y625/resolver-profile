@@ -29,6 +29,8 @@ t0 = time.time()
 import portrait  # import 时自动加载模型
 print("[CAPE] 模型加载完成, 耗时 %.1f 秒" % (time.time() - t0))
 
+import probe_engine
+
 app = FastAPI(title="CAPE API", version="0.2.0")
 app.add_middleware(
     CORSMiddleware,
@@ -82,6 +84,35 @@ def api_portrait(ip: str = ""):
     if ip not in CACHE:
         CACHE[ip] = build_profile(ip)
     return CACHE[ip]
+
+
+@app.post("/api/probe")
+def api_start_probe(body: dict):
+    """启动探测任务: {"ip": "...", "pool_size": 500, "rounds": 1}"""
+    ip = (body or {}).get("ip", "")
+    pool_size = int((body or {}).get("pool_size", 500))
+    rounds = int((body or {}).get("rounds", 1))
+    if not ip:
+        raise HTTPException(status_code=422, detail={"error": "invalid ip"})
+    pool_size = max(10, min(pool_size, 9564))   # 域名池上限
+    rounds = max(1, min(rounds, 10))
+    tid = probe_engine.start_probe(ip, pool_size, rounds)
+    return {"task_id": tid, "ip": ip,
+            "note": "限速 1 q/s, 预计 %.0f 分钟/轮" % (pool_size / 60)}
+
+
+@app.get("/api/probe/{task_id}")
+def api_probe_status(task_id: str):
+    """探测任务进度: 完成后含初步命中统计"""
+    task = probe_engine.get_task(task_id)
+    if task is None:
+        raise HTTPException(status_code=404, detail={"error": "no such task"})
+    return task.snapshot()
+
+
+@app.get("/api/probe")
+def api_probe_list():
+    return [t.snapshot() for t in probe_engine.TASKS.values()]
 
 
 @app.get("/api/health")

@@ -15,3 +15,5 @@ auto_kw.txt
 *maxmind*
 GeoLite2*
 *.joblib
+probe_results/
+__pycache__/
