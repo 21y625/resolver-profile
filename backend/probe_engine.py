@@ -19,7 +19,11 @@ import dns.message
 import dns.query
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-RESULT_DIR = os.path.join(HERE, "probe_results")
+if getattr(sys, "frozen", False):
+    # 打包为 exe 运行时: 结果存到 exe 同目录的 probe_results(持久化, 重启后仍在)
+    RESULT_DIR = os.path.join(os.path.dirname(sys.executable), "probe_results")
+else:
+    RESULT_DIR = os.path.join(HERE, "probe_results")
 os.makedirs(RESULT_DIR, exist_ok=True)
 
 QPS = 1.0          # 限速: 每秒最多 1 次查询(伦理约束)

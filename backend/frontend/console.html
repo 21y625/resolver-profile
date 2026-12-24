@@ -3170,9 +3170,14 @@
           } catch (err) {
             const fallback = PRESETS[cleanIp] ? normalizeProfile(PRESETS[cleanIp]) : normalizeProfile(generateSyntheticProfile(cleanIp));
             state.profile = fallback;
-            state.apiLive = false;
-            $("apiToggleBtn").classList.remove("live");
-            showToast(`后端获取失败 (${err.message})，已切换到本地演示数据`, "error");
+            if (String((err && err.message) || "").indexOf("404") >= 0) {
+              showToast("该 IP 尚无探测数据 — 请到「测量任务」对它发起探测", "info");
+            } else {
+              state.apiLive = false;
+              $("apiToggleBtn").classList.remove("live");
+              $("apiStatusText").textContent = "来源：内置演示样本";
+              showToast(`后端获取失败 (${err.message})，已切换到本地演示数据`, "error");
+            }
           }
         } else {
           const base = PRESETS[cleanIp] ? PRESETS[cleanIp] : generateSyntheticProfile(cleanIp);
@@ -3221,6 +3226,18 @@
         if (livePollTimer) { clearInterval(livePollTimer); livePollTimer = null; }
       }
 
+      async function checkApiHealth() {
+        try {
+          const controller = new AbortController();
+          const timer = setTimeout(() => controller.abort(), 2500);
+          const res = await fetch(`${state.apiBase}/api/health`, { signal: controller.signal });
+          clearTimeout(timer);
+          if (!res.ok) return false;
+          const d = await res.json();
+          return !!(d && d.service);
+        } catch (err) { return false; }
+      }
+
       async function toggleApiConnection() {
         const pill = $("apiToggleBtn");
         const label = $("apiStatusText");
@@ -3234,22 +3251,27 @@
           return;
         }
 
-        label.textContent = "正在探测 127.0.0.1:8000...";
-        try {
-          const liveProfile = await fetchPortraitFromApi(state.currentIp);
-          state.apiLive = true;
-          pill.classList.add("live");
-          label.textContent = "已连接后端 · 127.0.0.1:8000";
-          state.profile = liveProfile;
-          state.selectedDomain = state.profile.top_domains[0]?.domain || "";
-          renderAllProfileViews();
-          startLivePoll();
-          showToast("成功连接本地 FastAPI 后端 (/api/portrait)", "success");
-        } catch (err) {
+        label.textContent = "正在连接 127.0.0.1:8000...";
+        const healthy = await checkApiHealth();
+        if (!healthy) {
           state.apiLive = false;
           pill.classList.remove("live");
           label.textContent = "来源：内置演示样本";
-          showToast("未检测到本地 FastAPI（127.0.0.1:8000），继续使用本地示例数据", "info");
+          showToast("未检测到本地后端（127.0.0.1:8000）", "info");
+          return;
+        }
+        state.apiLive = true;
+        pill.classList.add("live");
+        label.textContent = "已连接后端 · 127.0.0.1:8000";
+        startLivePoll();
+        try {
+          const liveProfile = await fetchPortraitFromApi(state.currentIp);
+          state.profile = liveProfile;
+          state.selectedDomain = state.profile.top_domains[0]?.domain || "";
+          renderAllProfileViews();
+          showToast("成功连接后端，已加载当前 IP 的实时画像", "success");
+        } catch (err) {
+          showToast("已连接后端。当前 IP 尚无探测数据 — 请到「测量任务」发起探测", "info");
         }
       }
 
@@ -4604,6 +4626,22 @@
           if (state.profile && trendBox.clientWidth) renderTrendChart();
         }).observe(trendBox);
         loadResolver(initialIp && isValidIPv4(initialIp) ? initialIp : "121.101.135.1", { silent: true });
+        // 若页面由本地后端托管(例如 exe 自动打开), 自动连接后端
+        if ((location.hostname === "127.0.0.1" || location.hostname === "localhost") && location.port === "8000") {
+          checkApiHealth().then((ok) => {
+            if (!ok || state.apiLive) return;
+            state.apiLive = true;
+            $("apiToggleBtn").classList.add("live");
+            $("apiStatusText").textContent = "已连接后端 · 127.0.0.1:8000";
+            startLivePoll();
+            fetchPortraitFromApi(state.currentIp).then((p) => {
+              state.profile = p;
+              state.selectedDomain = p.top_domains[0]?.domain || "";
+              renderAllProfileViews();
+            }).catch(() => {});
+            showToast("已自动连接本地后端", "success");
+          });
+        }
         renderTasks();
         renderDataView();
         if (initialView && Object.hasOwn(VIEW_TITLES,initialView)) {
