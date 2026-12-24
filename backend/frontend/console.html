@@ -2034,6 +2034,7 @@
                 <span>查询画像</span>
               </button>
               <button class="btn btn-secondary" id="btnRandomExample" type="button">随机样本</button>
+              <button class="btn btn-secondary" id="btnDeleteCurrentData" type="button" title="删除当前 IP 的探测数据">删除该IP数据</button>
             </div>
             <div class="preset-row" id="presetChipsRow">
               <span class="preset-label">内置样本</span>
@@ -2216,6 +2217,18 @@
                 <span class="page-badge accent">示例配置</span>
               </div>
               <form id="createTaskForm">
+                <div class="form-group">
+                  <label class="form-label" for="probeServerInput">
+                    <span>探测服务器地址</span>
+                    <span class="mono" style="font-size:11px;color:var(--text-muted)">发起探测的 CAPE 后端（默认本机）</span>
+                  </label>
+                  <input class="input mono" id="probeServerInput" type="text" placeholder="http://127.0.0.1:8000" />
+                  <div style="display:flex;align-items:center;gap:8px;margin-top:6px;flex-wrap:wrap">
+                    <button class="pill-opt" type="button" id="applyServerBtn">应用</button>
+                    <button class="pill-opt" type="button" id="resetServerBtn">恢复本机</button>
+                    <span id="serverStatus" class="mono" style="font-size:12px;color:var(--text-muted)"></span>
+                  </div>
+                </div>
                 <div class="form-group">
                   <label class="form-label" for="newTaskName">任务名称</label>
                   <input class="input" id="newTaskName" type="text" placeholder="例如：华东教育网开放解析器7日复测" required />
@@ -2624,6 +2637,28 @@
             </div>
           </div>
 
+          <div class="card" style="margin-bottom:16px">
+            <div class="card-header" style="margin-bottom:12px">
+              <div class="card-title">本机探测数据（probe_results）</div>
+              <button class="btn btn-secondary btn-sm" id="btnRefreshRealData" type="button">刷新</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>解析器 IP</th>
+                    <th>模式</th>
+                    <th>已完成查询</th>
+                    <th>文件大小</th>
+                    <th>更新时间</th>
+                    <th style="text-align:right">操作</th>
+                  </tr>
+                </thead>
+                <tbody id="realDataBody"></tbody>
+              </table>
+            </div>
+          </div>
+
           <div class="kpi-grid">
             <div class="kpi-card">
               <div class="kpi-body">
@@ -3023,7 +3058,14 @@
         currentIp: "121.101.135.1",
         profile: null,
         apiLive: false,
-        apiBase: "http://127.0.0.1:8000",
+        apiBase: (function () {
+          try {
+            const saved = localStorage.getItem("cape_api_base");
+            if (saved) return saved;
+            if (location.protocol === "http:" || location.protocol === "https:") return location.origin;
+            return "http://127.0.0.1:8000";
+          } catch (e) { return "http://127.0.0.1:8000"; }
+        })(),
         // Workbench
         wbHideUnclassified: true,
         wbPipeIndex: 0,
@@ -3224,6 +3266,92 @@
         if (livePollTimer) { clearInterval(livePollTimer); livePollTimer = null; }
       }
 
+      function apiHostLabel() { return String(state.apiBase || "").replace(/^https?:\/\//, ""); }
+      function normalizeServerAddr(v) {
+        v = (v || "").trim();
+        if (!v) return "";
+        if (!/^https?:\/\//i.test(v)) v = "http://" + v;
+        try {
+          const u = new URL(v);
+          if (!u.port) u.port = "8000";
+          return u.origin;
+        } catch (e) { return ""; }
+      }
+      function refreshServerStatus() {
+        const el = $("serverStatus");
+        if (el) el.textContent = "当前: " + apiHostLabel();
+        const inp = $("probeServerInput");
+        if (inp) inp.value = state.apiBase;
+        const role = document.querySelector(".user-menu-role");
+        if (role) role.textContent = "FastAPI · " + apiHostLabel();
+      }
+      async function applyServerAddr(addr) {
+        const base = normalizeServerAddr(addr);
+        if (!base) { showToast("服务器地址格式不正确", "error"); return; }
+        const old = state.apiBase;
+        state.apiBase = base;
+        const ok = await checkApiHealth();
+        if (!ok) {
+          state.apiBase = old;
+          refreshServerStatus();
+          showToast("无法连接服务器: " + base, "error");
+          return;
+        }
+        try { localStorage.setItem("cape_api_base", base); } catch (e) {}
+        state.apiLive = true;
+        $("apiToggleBtn").classList.add("live");
+        $("apiStatusText").textContent = "已连接后端 · " + apiHostLabel();
+        refreshServerStatus();
+        startLivePoll();
+        showToast("已切换探测服务器: " + base, "success");
+        loadResolver(state.currentIp, { silent: true });
+      }
+
+      async function loadRealData() {
+        const tbody = $("realDataBody");
+        if (!tbody) return;
+        if (!state.apiLive) {
+          tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:20px">未连接后端（先点击顶部胶囊连接）</td></tr>`;
+          return;
+        }
+        try {
+          const res = await fetch(`${state.apiBase}/api/data`);
+          const list = await res.json();
+          if (!Array.isArray(list) || !list.length) {
+            tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:20px">暂无探测数据</td></tr>`;
+            return;
+          }
+          tbody.innerHTML = list.map(d => `
+            <tr>
+              <td class="mono" style="font-weight:600">${escapeHtml(d.ip)}</td>
+              <td>${escapeHtml(d.mode === "full" ? "完整(10天)" : "快速")}</td>
+              <td class="mono">${fmtNum(d.finished)}</td>
+              <td class="mono">${(d.size / 1024).toFixed(1)} KB</td>
+              <td class="mono">${escapeHtml(d.updated)}</td>
+              <td style="text-align:right"><button class="text-link" data-real-delete="${escapeHtml(d.ip)}" type="button" style="color:var(--rose)">删除</button></td>
+            </tr>`).join("");
+        } catch (err) {
+          tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--rose);padding:20px">加载失败: ${escapeHtml(String(err))}</td></tr>`;
+        }
+      }
+      async function deleteIpData(ip) {
+        if (!state.apiLive) { showToast("未连接后端", "error"); return false; }
+        if (!confirm(`确定删除 ${ip} 的探测数据？`)) return false;
+        try {
+          const res = await fetch(`${state.apiBase}/api/data?ip=${encodeURIComponent(ip)}`, { method: "DELETE" });
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          showToast(`已删除 ${ip} 的探测数据`, "success");
+          state.tasks = state.tasks.filter(t => t.target !== ip);
+          renderTasks();
+          if (state.currentIp === ip) loadResolver(state.currentIp, { silent: true });
+          loadRealData();
+          return true;
+        } catch (err) {
+          showToast("删除失败: " + err.message, "error");
+          return false;
+        }
+      }
+
       async function checkApiHealth() {
         try {
           const controller = new AbortController();
@@ -3249,18 +3377,18 @@
           return;
         }
 
-        label.textContent = "正在连接 127.0.0.1:8000...";
+        label.textContent = "正在连接 " + apiHostLabel() + "...";
         const healthy = await checkApiHealth();
         if (!healthy) {
           state.apiLive = false;
           pill.classList.remove("live");
           label.textContent = "来源：内置演示样本";
-          showToast("未检测到本地后端（127.0.0.1:8000）", "info");
+          showToast("未检测到后端（" + apiHostLabel() + "）", "info");
           return;
         }
         state.apiLive = true;
         pill.classList.add("live");
-        label.textContent = "已连接后端 · 127.0.0.1:8000";
+        label.textContent = "已连接后端 · " + apiHostLabel();
         startLivePoll();
         try {
           const liveProfile = await fetchPortraitFromApi(state.currentIp);
@@ -3305,7 +3433,7 @@
         if (viewId === "overview") renderOverview();
         if (viewId === "classification") renderClassification();
         if (viewId === "domains") renderDomainsView();
-        if (viewId === "data") renderDataView();
+        if (viewId === "data") { renderDataView(); loadRealData(); }
       }
 
       function closeMobileSidebar() {
@@ -3500,6 +3628,7 @@
                   ? `<button class="text-link" data-task-viewip="${t.target}" type="button">查看画像</button>`
                   : `<button class="text-link" data-task-verify="${t.id}" type="button">校验</button>`
                 }
+                <button class="text-link" data-task-delete="${escapeHtml(t.target)}" type="button" style="color:var(--rose)">删除</button>
               </td>
             </tr>
           `;
@@ -4207,6 +4336,17 @@
           if (!e.target.closest(".user-wrap")) $("userMenu").classList.remove("open");
         });
 
+        // 探测服务器地址设置
+        $("applyServerBtn").addEventListener("click", () => applyServerAddr($("probeServerInput").value));
+        $("resetServerBtn").addEventListener("click", () => applyServerAddr("http://127.0.0.1:8000"));
+        $("btnDeleteCurrentData").addEventListener("click", () => deleteIpData(state.currentIp));
+
+        $("btnRefreshRealData").addEventListener("click", loadRealData);
+        $("realDataBody").addEventListener("click", (e) => {
+          const b = e.target.closest("[data-real-delete]");
+          if (b) deleteIpData(b.dataset.realDelete);
+        });
+
         // Workbench query
         $("btnGeneratePortrait").addEventListener("click", () => loadResolver($("ipQueryInput").value));
         $("ipQueryInput").addEventListener("keydown", (e) => {
@@ -4400,6 +4540,11 @@
           if (viewIpBtn) {
             loadResolver(viewIpBtn.dataset.taskViewip);
             switchView("workbench");
+            return;
+          }
+          const delTaskBtn = e.target.closest("[data-task-delete]");
+          if (delTaskBtn) {
+            deleteIpData(delTaskBtn.dataset.taskDelete);
             return;
           }
           const verifyBtn = e.target.closest("[data-task-verify]");
@@ -4611,6 +4756,7 @@
         } catch (_) { /* ignore storage errors in restricted contexts */ }
         $("userNameText").textContent = userLabel;
         $("userMenuName").textContent = userLabel;
+        refreshServerStatus();
 
         // Allow optional ?ip= and ?view= URL query params
         const params = new URLSearchParams(window.location.search);
@@ -4623,13 +4769,13 @@
           if (state.profile && trendBox.clientWidth) renderTrendChart();
         }).observe(trendBox);
         loadResolver(initialIp && isValidIPv4(initialIp) ? initialIp : "121.101.135.1", { silent: true });
-        // 若页面由本地后端托管(例如 exe 自动打开), 自动连接后端
-        if ((location.hostname === "127.0.0.1" || location.hostname === "localhost") && location.port === "8000") {
+        // 若页面由 CAPE 后端托管(例如 exe 自动打开 / 远程服务器直接打开), 自动连接后端
+        if (location.protocol === "http:" || location.protocol === "https:") {
           checkApiHealth().then((ok) => {
             if (!ok || state.apiLive) return;
             state.apiLive = true;
             $("apiToggleBtn").classList.add("live");
-            $("apiStatusText").textContent = "已连接后端 · 127.0.0.1:8000";
+            $("apiStatusText").textContent = "已连接后端 · " + apiHostLabel();
             startLivePoll();
             fetchPortraitFromApi(state.currentIp).then((p) => {
               state.profile = p;

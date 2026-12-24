@@ -152,6 +152,74 @@ def api_probe_list():
     return [t.snapshot() for t in probe_engine.TASKS.values()]
 
 
+@app.get("/api/data")
+def api_data_list():
+    """列出 probe_results 下已有的探测数据(按 IP 聚合)"""
+    rd = probe_engine.RESULT_DIR
+    items = {}
+    try:
+        names = os.listdir(rd)
+    except Exception:
+        names = []
+    for fn in names:
+        if fn.endswith("_full_state.json"):
+            items.setdefault(fn[:-len("_full_state.json")], {})["state"] = fn
+        elif fn.endswith(".json"):
+            items.setdefault(fn[:-5], {})["result"] = fn
+    out = []
+    for ip, fs in items.items():
+        size = 0
+        mtime = 0
+        for fn in fs.values():
+            fp = os.path.join(rd, fn)
+            try:
+                size += os.path.getsize(fp)
+                mtime = max(mtime, os.path.getmtime(fp))
+            except Exception:
+                pass
+        info = {"ip": ip, "files": sorted(fs.values()), "size": size,
+                "updated": time.strftime("%Y-%m-%d %H:%M", time.localtime(mtime)) if mtime else "",
+                "mode": "full" if "state" in fs else "quick",
+                "finished": 0}
+        if "result" in fs:
+            try:
+                with open(os.path.join(rd, fs["result"]), encoding="utf-8") as f:
+                    d = json.load(f)
+                info["finished"] = d.get("finished", 0)
+                info["mode"] = d.get("mode", info["mode"])
+            except Exception:
+                pass
+        out.append(info)
+    out.sort(key=lambda x: x["updated"], reverse=True)
+    return out
+
+
+@app.delete("/api/data")
+def api_data_delete(ip: str = ""):
+    """删除某个 IP 的全部探测数据(结果+续跑状态), 并停止该 IP 正在运行的任务"""
+    if not ip:
+        raise HTTPException(status_code=422, detail={"error": "invalid ip"})
+    for tid in list(probe_engine.TASKS.keys()):
+        t = probe_engine.TASKS.get(tid)
+        if getattr(t, "ip", None) == ip:
+            try:
+                t._stop.set()
+            except Exception:
+                pass
+            probe_engine.TASKS.pop(tid, None)
+    deleted = []
+    for suffix in (".json", "_full_state.json"):
+        fp = os.path.join(probe_engine.RESULT_DIR, ip + suffix)
+        if os.path.exists(fp):
+            try:
+                os.remove(fp)
+                deleted.append(os.path.basename(fp))
+            except Exception:
+                pass
+    CACHE.pop(ip, None)
+    return {"ok": True, "ip": ip, "deleted": deleted}
+
+
 @app.get("/api/health")
 def health():
     return {"service": "CAPE API", "model": "loaded", "cached_ips": len(CACHE)}
