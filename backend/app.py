@@ -27,6 +27,9 @@ print("[CAPE] 模型加载完成, 耗时 %.1f 秒" % (time.time() - t0))
 
 import probe_engine
 
+# 启动时: 自动续跑上次未完成的完整探测任务(断点续跑)
+probe_engine.resume_full_tasks()
+
 app = FastAPI(title="CAPE API", version="0.2.0")
 app.add_middleware(
     CORSMiddleware,
@@ -110,12 +113,24 @@ def api_precheck(body: dict):
 
 @app.post("/api/probe")
 def api_start_probe(body: dict):
-    """启动探测任务: {"ip": "...", "pool_size": 500, "rounds": 1}"""
+    """启动探测任务:
+       完整模式: {"ip": "...", "days": 10}   (全量 9,565 域名, 按 TTL 组轮询, 持续 days 天)
+       快速探针: {"ip": "...", "pool_size": 500, "rounds": 1}
+    """
     ip = (body or {}).get("ip", "")
-    pool_size = int((body or {}).get("pool_size", 500))
-    rounds = int((body or {}).get("rounds", 1))
     if not ip:
         raise HTTPException(status_code=422, detail={"error": "invalid ip"})
+    if "days" in (body or {}):
+        try:
+            days = float(body["days"])
+        except Exception:
+            raise HTTPException(status_code=422, detail={"error": "invalid days"})
+        days = max(0.0001, min(days, 30.0))
+        tid = probe_engine.start_full_probe(ip, days)
+        return {"task_id": tid, "ip": ip, "mode": "full", "days": days,
+                "note": "完整探测: 9,565 域名 · 限速 1 q/s · 持续 %g 天" % days}
+    pool_size = int((body or {}).get("pool_size", 500))
+    rounds = int((body or {}).get("rounds", 1))
     pool_size = max(10, min(pool_size, 9564))   # 域名池上限
     rounds = max(1, min(rounds, 10))
     tid = probe_engine.start_probe(ip, pool_size, rounds)

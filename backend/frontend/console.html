@@ -2236,19 +2236,17 @@
                 <div class="form-group">
                   <label class="form-label" for="newTaskList">候选域名词表</label>
                   <select class="select" id="newTaskList">
-                    <option value="web_cn_full.csv (12,480)">web_cn_full.csv（12,480 条中文网站）</option>
-                    <option value="app_cn_full.csv (8,501)">app_cn_full.csv（8,501 条移动应用）</option>
-                    <option value="web+app 联合词表 (20,981)" selected>Web + App 联合词表（20,981 条）</option>
+                    <option value="domains_g2_benign.csv (9,565)" selected>完整良性命名词表（9,565 个域名，按 TTL 分组）</option>
                   </select>
                 </div>
 
                 <div class="form-group">
                   <label class="form-label">
                     <span>探测速率上限</span>
-                    <span class="mono" style="color:var(--emerald)" id="newTaskRateLabel">0.8 q/s · 示例</span>
+                    <span class="mono" style="color:var(--emerald)" id="newTaskRateLabel">1.0 q/s 固定（伦理限速）</span>
                   </label>
-                  <input class="cape-slider" id="newTaskRate" type="range" min="0.2" max="1.0" step="0.1" value="0.8" />
-                  <div class="slider-ticks"><span>0.2 q/s</span><span>0.6 q/s</span><span>1.0 q/s 上限</span></div>
+                  <input class="cape-slider" id="newTaskRate" type="range" min="1.0" max="1.0" step="0.1" value="1.0" />
+                  <div class="slider-ticks"><span>每解析器 ≤ 1 次/秒</span><span></span><span></span></div>
                 </div>
 
                 <div class="form-group">
@@ -4355,8 +4353,8 @@
             id: `TASK-2026-0${nextNum}`,
             name,
             target,
-            list: $("newTaskList").value,
-            rate: `${Number($("newTaskRate").value).toFixed(1)} q/s`,
+            list: "完整良性命名词表（9,565 域名）",
+            rate: "1.0 q/s",
             days: state.newTaskDays,
             progress: 0,
             status: "running",
@@ -4364,12 +4362,11 @@
             taskId: null,
           };
           if (state.apiLive) {
-            const poolSize = Math.min(500, parseInt($("newTaskList").value) || 500);
             try {
               const res = await fetch(`${state.apiBase}/api/probe`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ ip: target, pool_size: poolSize, rounds: 1 })
+                body: JSON.stringify({ ip: target, days: state.newTaskDays })
               });
               const data = await res.json();
               if (!data.task_id) throw new Error("no task_id");
@@ -4385,7 +4382,7 @@
           $("newTaskName").value = "";
           renderTasks();
           showToast(newTask.live
-            ? `已启动真实探测任务 ${newTask.id}（${poolSize ?? 500} 域名 × 1 轮 · 限速 1 q/s）`
+            ? `已启动完整探测 ${newTask.id}：9,565 域名 · ${state.newTaskDays} 天 · 限速 1 q/s`
             : `已添加演示任务 ${newTask.id}（RD=0 · ${newTask.rate}）`, "success");
         });
         $("taskTableBody").addEventListener("click", (e) => {

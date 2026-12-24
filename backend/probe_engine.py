@@ -147,6 +147,207 @@ class ProbeTask(threading.Thread):
         }
 
 
+
+# ---- 完整探测模式(10 天): 全量域名池 + TTL 分组调度 + 按天统计 + 断点续跑 ----
+_FULL_CACHE = None
+
+
+def load_domain_pool_full():
+    """完整良性命名词表: (域名列表, TTL组索引表)
+    CSV: id,domain,ttl -> 域名按 id 排序; groups: {ttl: [域名下标...]}"""
+    global _FULL_CACHE
+    if _FULL_CACHE is None:
+        csv_path = os.path.join(HERE, "data", "domains_g2_benign.csv")
+        rows = []
+        with open(csv_path, encoding="utf-8", errors="ignore") as f:
+            for line in f:
+                parts = line.strip().split(",")
+                if len(parts) >= 3 and parts[0].isdigit():
+                    rows.append((int(parts[0]), parts[1], int(parts[2])))
+        rows.sort()
+        domains = [r[1] for r in rows]
+        groups = {}
+        for i, r in enumerate(rows):
+            groups.setdefault(r[2], []).append(i)
+        _FULL_CACHE = (domains, groups)
+    return _FULL_CACHE
+
+
+class FullProbeTask(threading.Thread):
+    """完整模式探测: 全量 9,564 个候选域名, 按 TTL 分组轮询(组TTL=重探间隔),
+    限速 1 q/s, 按天累积统计, 状态存盘可断点续跑(关掉 exe 再打开继续)"""
+
+    def __init__(self, ip, days=10):
+        super().__init__(daemon=True)
+        self.task_id = uuid.uuid4().hex[:8]
+        self.ip = ip
+        self.days = float(days)
+        self.status = "running"
+        self.error = None
+        self._stop = threading.Event()
+        self.domains, self.groups = load_domain_pool_full()
+        self.state_path = os.path.join(RESULT_DIR, self.ip + "_full_state.json")
+        self.result_path = os.path.join(RESULT_DIR, self.ip + ".json")
+        self._init_state()
+
+    def _init_state(self):
+        now = time.time()
+        st = None
+        if os.path.exists(self.state_path):
+            try:
+                st = json.load(open(self.state_path, encoding="utf-8"))
+            except Exception:
+                st = None
+        ok = (st and st.get("mode") == "full"
+              and abs(float(st.get("days", 0)) - self.days) < 1e-9
+              and (now - float(st.get("start_ts", now))) < self.days * 86400)
+        if ok:
+            self.start_ts = float(st["start_ts"])
+            self.days_data = st["days_data"]
+            self.cum = st["cum"]
+            self.cursor = st["cursor"]
+            self.round_start = st["round_start"]
+            self.next_round = st["next_round"]
+            self.totals = st["totals"]
+        else:
+            n = len(self.domains)
+            self.start_ts = now
+            self.days_data = {}
+            self.cum = [[0] * n, [0] * n, [0] * n]
+            self.cursor = {str(g): 0 for g in self.groups}
+            self.round_start = {str(g): now for g in self.groups}
+            self.next_round = {str(g): now for g in self.groups}
+            self.totals = [0, 0, 0]                 # [探测, 命中, 超时]
+            self._save()
+
+    def _day_arrays(self, day):
+        if day not in self.days_data:
+            n = len(self.domains)
+            self.days_data[day] = [[0] * n, [0] * n, [0] * n]
+        return self.days_data[day]
+
+    def run(self):
+        self.status = "running"
+        next_send = time.monotonic()
+        last_save = time.time()
+        try:
+            while not self._stop.is_set():
+                if time.time() - self.start_ts >= self.days * 86400:
+                    break
+                g = min(self.groups, key=lambda x: self.next_round[str(x)])
+                gs = str(g)
+                wait = self.next_round[gs] - time.time()
+                if wait > 0.05:
+                    self._stop.wait(min(wait, 5))
+                    continue
+                delay = next_send - time.monotonic()
+                if delay > 0:
+                    self._stop.wait(delay)
+                idx_list = self.groups[g]
+                ci = self.cursor[gs]
+                if ci == 0:
+                    self.round_start[gs] = time.time()
+                di = idx_list[ci]
+                verdict = probe_domain(self.ip, self.domains[di])
+                arr = self._day_arrays(time.strftime("%Y%m%d"))
+                arr[0][di] += 1
+                self.cum[0][di] += 1
+                self.totals[0] += 1
+                if verdict == "hit":
+                    arr[1][di] += 1
+                    self.cum[1][di] += 1
+                    self.totals[1] += 1
+                elif verdict == "timeout":
+                    arr[2][di] += 1
+                    self.cum[2][di] += 1
+                    self.totals[2] += 1
+                ci += 1
+                if ci >= len(idx_list):
+                    ci = 0
+                    self.next_round[gs] = self.round_start[gs] + g
+                self.cursor[gs] = ci
+                next_send = max(time.monotonic() + 1.0, next_send + 1.0)
+                if time.time() - last_save >= 60:
+                    self._save()
+                    last_save = time.time()
+            self.status = "done"
+            self._save()
+        except Exception as e:
+            self.status = "error"
+            self.error = str(e)
+
+    def _save(self):
+        with open(self.state_path, "w", encoding="utf-8") as f:
+            json.dump({"ip": self.ip, "mode": "full", "days": self.days,
+                       "start_ts": self.start_ts, "days_data": self.days_data,
+                       "cum": self.cum, "cursor": self.cursor,
+                       "round_start": self.round_start,
+                       "next_round": self.next_round,
+                       "totals": self.totals}, f, ensure_ascii=False)
+        # 累计结果按画像接口的格式写出(与快速探测结果同一格式)
+        results = {}
+        for i, d in enumerate(self.domains):
+            p = self.cum[0][i]
+            if p:
+                results[d] = [p, self.cum[1][i], self.cum[2][i]]
+        with open(self.result_path, "w", encoding="utf-8") as f:
+            json.dump({"ip": self.ip, "domains": self.domains,
+                       "results": results, "finished": self.totals[0],
+                       "mode": "full"}, f, ensure_ascii=False)
+
+    def snapshot(self):
+        elapsed = time.time() - self.start_ts
+        total_sec = self.days * 86400
+        done = self.totals[0]
+        hits = self.totals[1]
+        tmo = self.totals[2]
+        return {
+            "task_id": self.task_id,
+            "ip": self.ip,
+            "status": self.status,
+            "error": self.error,
+            "progress": round(100.0 * min(max(elapsed, 0), total_sec) / total_sec, 1) if total_sec else 100.0,
+            "done": done, "total": int(total_sec),
+            "hits": hits, "misses": done - hits - tmo, "timeouts": tmo,
+            "current_round": min(int(max(elapsed, 0) // 86400) + 1, int(self.days) or 1),
+            "rounds": self.days,
+            "hit_rate": round(100.0 * hits / done, 2) if done else 0,
+            "mode": "full",
+            "elapsed_hours": round(elapsed / 3600, 2),
+        }
+
+
+def start_full_probe(ip, days=10):
+    task = FullProbeTask(ip, days)
+    TASKS[task.task_id] = task
+    task.start()
+    return task.task_id
+
+
+def resume_full_tasks():
+    """exe 启动时: 扫 probe_results 下未完成的完整探测状态, 自动续跑"""
+    try:
+        for fn in os.listdir(RESULT_DIR):
+            if not fn.endswith("_full_state.json"):
+                continue
+            try:
+                st = json.load(open(os.path.join(RESULT_DIR, fn), encoding="utf-8"))
+                ip = st.get("ip")
+                days = float(st.get("days", 10))
+                if not ip or time.time() - float(st.get("start_ts", 0)) >= days * 86400:
+                    continue
+                if any(getattr(t, "ip", None) == ip and isinstance(t, FullProbeTask)
+                       for t in TASKS.values()):
+                    continue
+                t = FullProbeTask(ip, days)
+                TASKS[t.task_id] = t
+                t.start()
+            except Exception:
+                continue
+    except Exception:
+        pass
+
+
 TASKS = {}   # task_id -> ProbeTask
 
 
